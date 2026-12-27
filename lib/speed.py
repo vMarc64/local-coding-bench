@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LODASH = ROOT / "node_modules" / "lodash" / "lodash.js"
 
 # Characters of filler per size. The exact token counts depend on the model; they are reported.
-SIZES = {"2K": 7_000, "20K": 76_000, "60K": 228_000}
+SIZES = {"2K": 6_000, "20K": 73_000, "60K": 236_000}
 MAX_TOKENS = 1024
 
 QUESTION = ("Write a JavaScript function `rollingMedian(values, windowSize)` which returns the median of each "
