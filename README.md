@@ -141,17 +141,18 @@ python bench.py run --label muse-glimmer-30b-q4_k --server-log server.log
 
 Files `UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-0000{1,2}-of-00002.gguf` (28.7 GB) from
 [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), with its MTP head (speculative
-decoding, 2 tokens). The token embeddings stay on the CPU.
+decoding, 2 tokens). The per-layer token embeddings stay on the CPU and are read on demand. With the draft, the window
+is **128K**: at 192K and 256K the server stops (see the note in [RESULTS.md](RESULTS.md)).
 
 ```sh
 llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off \
-  --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 -ot per_layer_token_embd=CPU --temp 1.0 --top-p 0.95 \
-  --top-k 20 --min-p 0 --reasoning-effort high --reasoning-format deepseek --reasoning-budget 4096 --seed 291219 \
-  --spec-type draft-mtp --spec-draft-n-max 2
-python bench.py run --label qwen4-35b-iq3xxs-mtp2 --server-log server.log --thinking-format qwen-chat-template
+  --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --reasoning-effort high --reasoning-format deepseek \
+  --reasoning-budget 4096 --seed 291219 --spec-type draft-mtp --spec-draft-n-max 2
+python bench.py run --label qwen4-35b-iq3xxs-mtp2-128k --server-log server.log --thinking-format qwen-chat-template
 ```
 
-`qwen4-35b-iq3xxs-no-mtp` is the same command without the two `--spec` options (speed test only).
+`qwen4-35b-iq3xxs-no-mtp-128k` is the same command without the two `--spec` options (speed test only).
 
 ## The requests, word for word
 

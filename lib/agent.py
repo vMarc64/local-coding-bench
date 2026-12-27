@@ -66,10 +66,13 @@ def command(trial, server, tools, prompt):
             "--tools", tools, "--", prompt]
 
 
+BROKEN_CALL = re.compile(r"<(?:[\w-]+:)?(?:function_calls|invoke)\b|<tool_call>|<function=")
+
+
 def read_trace(path):
     tokens = dict.fromkeys(("input", "output", "cacheRead", "cacheWrite"), 0)
     turns = tool_calls = truncated = biggest = 0
-    thinking = 0
+    thinking = broken = 0
     error = None
     text = path.read_text(encoding="utf-8", errors="replace")
     for line in text.splitlines():
@@ -91,8 +94,13 @@ def read_trace(path):
         content = message.get("content")
         thinking += sum(len(b.get("thinking", "")) for b in content if isinstance(b, dict)) if isinstance(content, list) else 0
         error = message.get("errorMessage") or error
+        # A tool call written as plain text: the agent loop sees no call and stops, believing it is done.
+        blocks = [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+        written = "".join(b.get("text", "") for b in blocks) if blocks else str(content or "")
+        broken += not any(b.get("type") == "toolCall" for b in blocks) and bool(BROKEN_CALL.search(written))
     return {"tokens_in": tokens["input"], "tokens_cached": tokens["cacheRead"], "tokens_out": tokens["output"],
             "thinking_chars": thinking, "turns": turns, "tool_calls": tool_calls, "truncated": truncated, "max_context": biggest,
+            "broken_tool_calls": broken,
             "compactions": len(re.findall(r'"type"\s*:\s*"compaction_(?:start|begin)"', text)), "error": error}
 
 

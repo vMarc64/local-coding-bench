@@ -102,7 +102,9 @@ def why(run):
         reasons.append("answer cut by the output limit")
     if run.get("had_error"):
         reasons.append("agent error: " + run.get("error", UNKNOWN))
-    if not run["success"]:
+    if run.get("broken_tool_calls"):
+        reasons.append("tool call written as text, the agent stopped")
+    if not run["success"] and run["passed"] < run["total"]:
         names = run.get("failed_tests") or []
         shown = ", ".join(n.split("::")[-1] for n in names[:4]) + (", ..." if len(names) > 4 else "")
         reasons.append(f"{run['total'] - run['passed']} hidden tests failed" + (f" ({shown})" if shown else ""))

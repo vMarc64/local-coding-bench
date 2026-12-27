@@ -68,6 +68,12 @@ class ServerLog:
             total = totals["read" if prompt else "write"]
             total[0] += int(tokens)
             total[1] += float(ms)
+        # Citri writes one line per answer: "prefill N tokens (x tok/s), ...; decode N tokens (y tok/s)".
+        for name, key in (("prefill", "read"), ("decode", "write")):
+            for tokens, rate in re.findall(name + r" (\d+) tokens \(([\d.]+) tok/s\)", text):
+                if float(rate):
+                    totals[key][0] += int(tokens)
+                    totals[key][1] += int(tokens) / float(rate) * 1000
         out = {f"{k}_tps": round(n / ms * 1000, 1) for k, (n, ms) in totals.items() if ms}
         out.update({f"{k}_seconds": round(ms / 1000, 1) for k, (n, ms) in totals.items() if ms})
         return out
@@ -166,7 +172,7 @@ def run_task(args, server, data, task, number, log):
     error = outcome.pop("error")
     record = {"task": task.id, "run": number, "started": started, **outcome, "had_error": bool(error),
               "error": re.sub(r"(https?://|[A-Za-z]:[/\\]|/(home|Users)/)\S*", "...", error or "")[:200],
-              "passed": verdict["passed"], "total": verdict["total"], "success": verdict["success"],
+              "passed": verdict["passed"], "total": verdict["total"], "success": verdict["success"] and not outcome["broken_tool_calls"],
               "failed_tests": verdict["failures"], **speeds, "memory": memory.peaks}
     data["tasks"].append(record)
     save(data)
