@@ -4,13 +4,13 @@
 
 **The test**: the same harness (pi 1.8.0) and the same three coding tasks for every setup: `mini-bug` (small), `pc-swe-openjarvis-465` (medium) and `tb3-bun-sourcemap-leak` (hard, the one that separates). Solved means every hidden test passes.
 
+In the first table, times are medians per task and speeds are the raw speed test with 60K tokens of context already filled.
+
 <!-- in-brief
 muse-glimmer-30b-q4_k-citri | Muse Glimmer 1.5 30B (Q4_K) on Citri | DFlash
 qwen4-35b-iq3xxs-mtp2-128k | Qwen4 35B-A3B (IQ3_XXS) on llama.cpp | MTP, depth 2
 muse-glimmer-30b-q4_k | Muse Glimmer 1.5 30B (Q4_K) on llama.cpp | none
 -->
-
-Times are medians per task. Speeds are the raw speed test with 60K tokens of context already filled.
 
 **What we take from it**
 
