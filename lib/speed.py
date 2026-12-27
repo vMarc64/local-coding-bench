@@ -1,6 +1,7 @@
-"""Raw speed: the same code request at about 2K, 20K and 60K tokens of context, straight to the server.
+"""Raw speed: the same code request at about 2K, 20K and 60K tokens of context (120K and 180K on demand).
 
-The filler is the beginning of lodash.js (MIT), from the lodash version pinned in package.json.
+The filler is the beginning of lodash.js (MIT), followed past its end by protobuf.js (BSD-3-Clause), both from the
+versions pinned in package.json.
 """
 import http.client
 import json
@@ -10,9 +11,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LODASH = ROOT / "node_modules" / "lodash" / "lodash.js"
+MORE = ROOT / "node_modules" / "protobufjs" / "dist" / "protobuf.js"
 
 # Characters of filler per size. The exact token counts depend on the model; they are reported.
-SIZES = {"2K": 6_000, "20K": 73_000, "60K": 236_000}
+SIZES = {"2K": 6_000, "20K": 73_000, "60K": 236_000, "120K": 472_000, "180K": 708_000}
+DEFAULT_SIZES = "2K,20K,60K"
 MAX_TOKENS = 1024
 
 QUESTION = ("Write a JavaScript function `rollingMedian(values, windowSize)` which returns the median of each "
@@ -21,7 +24,8 @@ QUESTION = ("Write a JavaScript function `rollingMedian(values, windowSize)` whi
 
 
 def request_text(size, run):
-    filler = LODASH.read_text(encoding="utf-8").replace("\r\n", "\n")[:SIZES[size]]
+    text = "\n".join(f.read_text(encoding="utf-8").replace("\r\n", "\n") for f in (LODASH, MORE))
+    filler = text[:SIZES[size]]
     filler = filler[:filler.rfind("\n")]
     # The run number comes first so that no server can reuse a cached prefix from a previous request.
     return (f"Speed run {run}-{size}.\n\nHere is the beginning of lodash.js (lodash, MIT license):\n\n"

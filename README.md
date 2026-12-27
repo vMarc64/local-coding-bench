@@ -8,7 +8,8 @@ It measures:
 
 - **three coding tasks**, done by a coding agent ([pi](https://github.com/earendil-works/pi)) and checked by hidden
   tests: total time, tokens written (thinking included), tests passed, largest context used, GPU and PC memory;
-- **raw speed**: one code request at about 2K, 20K and 60K tokens of context, read and write tokens per second,
+- **raw speed**: one code request at about 2K, 20K and 60K tokens of context (120K and 180K with
+  `--speed-sizes 60K,120K,180K`), read and write tokens per second,
   GPU memory and spill into system memory.
 
 Never compare speed alone: a model which writes twice as fast can still take longer, or fail.
@@ -147,7 +148,8 @@ without its canary comment and its time limit sentence, then the same closing pa
 
 ### Raw speed
 
-`Speed run N-SIZE.` followed by the beginning of `lodash.js` 4.18.1 (6,000, 73,000 or 236,000 characters) and:
+`Speed run N-SIZE.` followed by the beginning of `lodash.js` 4.18.1 (6,000, 73,000 or 236,000 characters; 472,000 or
+708,000 for 120K and 180K, where the end of `lodash.js` is followed by `protobuf.js` 7.6.6) and:
 
 > Write a JavaScript function `rollingMedian(values, windowSize)` which returns the median of each window, in O(n log windowSize), then explain its complexity in a few lines. Use only the standard language, not the library above.
 

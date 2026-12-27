@@ -120,7 +120,7 @@ def save(data):
 
 def run_speed(args, server, data):
     done = {(r["size"], r["run"]) for r in data["speed"]}
-    for size in speed.SIZES:
+    for size in args.speed_sizes.split(","):
         for run in range(1, args.speed_runs + 1):
             if (size, run) in done:
                 continue
@@ -180,7 +180,9 @@ def command_run(args):
     for tool in ("git", "node", "docker"):
         if not shutil.which(tool):
             sys.exit(f"{tool} is not on PATH")
-    if not agent.PI.exists() or not speed.LODASH.exists():
+    if unknown := set(args.speed_sizes.split(",")) - set(speed.SIZES):
+        sys.exit(f"--speed-sizes: unknown size {', '.join(sorted(unknown))}")
+    if not agent.PI.exists() or not speed.LODASH.exists() or not speed.MORE.exists():
         sys.exit("run `npm ci` first")
     server = describe_server(args)
     data = load(args.label)
@@ -244,6 +246,8 @@ def main():
     run.add_argument("--server-pid", type=int, help="server process, for its own memory")
     run.add_argument("--only", default="speed,tasks", help="speed, tasks, or task ids, comma separated")
     run.add_argument("--speed-runs", type=int, default=3)
+    run.add_argument("--speed-sizes", default=speed.DEFAULT_SIZES,
+                     help="context sizes of the speed test, among 2K,20K,60K,120K,180K")
     run.add_argument("--runs", type=int, help="runs per task (default: 3, and 5 for the task that separates)")
     run.add_argument("--note", help="free text kept with the results")
     run.add_argument("--meta", help="JSON file completing hardware, engine, model and settings (see README)")

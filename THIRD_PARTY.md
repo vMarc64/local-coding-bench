@@ -11,6 +11,7 @@ version, when you run the bench. No reference solution is published here.
 | Task `tb3-bun-sourcemap-leak`: instruction, project, verifier | [Terminal-Bench 3](https://github.com/harbor-framework/terminal-bench), `tasks/bun-sourcemap-leak`, author Sherif Armanyous | commit `9db2eac` | Apache-2.0 (`licenses/Apache-2.0.txt`). The benchmark carries a canary string asking to keep its data out of training corpora, so it is downloaded, never copied here. |
 | Agent | [pi](https://github.com/earendil-works/pi) `@earendil-works/pi-coding-agent` | 1.8.0 | MIT |
 | Filler of the speed test | [lodash](https://github.com/lodash/lodash) `lodash.js` | 4.18.1 | MIT |
+| Filler past the end of lodash.js (180K) | [protobuf.js](https://github.com/protobufjs/protobuf.js) `dist/protobuf.js` | 7.6.6 | BSD-3-Clause |
 
 Changes made to the Terminal-Bench task: the instruction is preceded by a short French header; its canary comment
 line and the sentence giving a time limit are removed; the agent's image copies the project at run time instead of
