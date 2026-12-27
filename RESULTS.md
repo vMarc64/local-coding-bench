@@ -29,6 +29,33 @@ Each measurement sends the request of the speed test with the context filled (`-
 | DFlash, depth 3 | 229,376 | load only | - | - | - | 17.6 | 1.45 |
 | DFlash, depth 3 | 163,840 | load only | - | - | - | 17.6 | 0.98 |
 
+## Does not fit: Nano 95B (3-bit) on a 20 GB card with 64 GB of RAM
+
+2026-12-27, NemoChonk Nano 95B A7B Preview, Maya-M IQ3_S, Maya (HIP) 1.2.32 (83f43b7, built here), AMD Radeon RX 7900 XT, 20 GB.
+
+**It does not fit** on a 20 GB card with 64 GB of PC RAM shared with our everyday work. There is **no speed figure**: our memory guard stopped the engine during its first requests, before the speed test.
+
+With 46.2 GiB of RAM free, the engine was allowed to keep 8 GiB of the model's experts in RAM beyond the card, the rest being read from the SSD. It loaded in 61 s, then its memory kept growing: 47 s later free RAM went under our 8 GiB floor and everything was stopped. We did not try again with a lower floor. Not tried: making Windows give back the model pages read from the SSD.
+
+| Moment | Free PC RAM (GiB) | RAM held by the engine (GiB) | of which private (GiB) | Server GPU memory (GiB) | Server GPU shared memory (GiB) |
+|---|---|---|---|---|---|
+| before loading | 46.2 | - | - | - | - |
+| loaded | 18.9 | - | - | 16.0 | 1.8 |
+| stopped by the guard | 7.9 | 40.4 | 10.4 | unknown | unknown |
+
+| Setting | Value |
+|---|---|
+| Server command line | `maya-nemochonk --serve --backend hip --model NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf --max-context 131072 --kv auto --reserve-gb 3.0 --drafting auto --ram-gb 8` |
+| Model files | `NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf`, 44,439,694,368 bytes, SHA-256 `c2afe4bb13be7054a80157b44d08cba43b4bdc80a8510599bda156ade72867cf`<br>`NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00002-of-00002.gguf`, 1,486,456,320 bytes, SHA-256 `ed452dcadc52b7f4b52e8201aea7e4862c13f3bc04f2c29de4bfe8814045ae9f` |
+| Context window | 131,072 |
+| KV cache | auto (Maya KV streaming) |
+| Draft | built-in MTP (--drafting auto) |
+| Sampling | temperature 1.0, top-p 1.0, top-k 0, min-p 0.005 |
+| Thinking | effort low, budget 14,000 tokens |
+| GPU driver | AMD Software 26.12.1 |
+| RAM | 64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16) |
+| SSD | NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB |
+
 ## All campaigns
 
 ### Coding tasks

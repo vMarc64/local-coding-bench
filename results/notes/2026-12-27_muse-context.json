@@ -1,0 +1,149 @@
+{
+ "title": "Why the context window had to shrink on a 20 GB card",
+ "date": "2026-12-27",
+ "model": "Muse Glimmer 1.5 30B, INT4 Q4_K",
+ "engine": "llama.cpp b13501 (Vulkan)",
+ "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+ "text": [
+  "Our own coding-agent conversations are long (median about 60K tokens of context, maximum about 191K), so a setting is only worth something with a large window, measured with that window filled.",
+  "Without a draft model, this model holds a 256K window on the card. Its DFlash draft model makes it write much faster but needs about 1 GiB more: with both at 256K, part of the server's memory moves into shared (system) memory and writing becomes **slower than without any draft**. 224K still spills (checked at load). The largest window tested which keeps the draft without spilling is 192K. About 1 GiB of shared memory is normal for this server (it is there without the draft too); more than that is spill.",
+  "A 24 GB card such as the RX 7900 XTX has 4 GB more, so by calculation the draft and a 256K window would both fit there. We do not have one: this is **not** a measurement.",
+  "Each measurement sends the request of the speed test with the context filled (`--speed-sizes 60K,120K,180K`), read from scratch, and 1,024 tokens written. Settings first compared with a 64K window are kept below as campaigns of their own: a 64K window is too short for our agent conversations."
+ ],
+ "tables": [
+  {
+   "columns": [
+    "Draft model",
+    "Context window (tokens)",
+    "Context filled (tokens)",
+    "Runs",
+    "Write tok/s",
+    "Read tok/s",
+    "Server GPU memory (GiB)",
+    "Server GPU shared memory (GiB)"
+   ],
+   "rows": [
+    [
+     "none",
+     "262,144",
+     "59,915",
+     1,
+     "37.4",
+     "649",
+     "16.3",
+     "1.06"
+    ],
+    [
+     "none",
+     "262,144",
+     "125,107",
+     1,
+     "35.8",
+     "538",
+     "16.4",
+     "1.06"
+    ],
+    [
+     "none",
+     "262,144",
+     "184,704",
+     1,
+     "34.4",
+     "470",
+     "16.4",
+     "1.06"
+    ],
+    [
+     "DFlash, depth 3",
+     "262,144",
+     "59,915",
+     1,
+     "21.8",
+     "654",
+     "17.7",
+     "1.92"
+    ],
+    [
+     "DFlash, depth 3",
+     "262,144",
+     "125,107",
+     1,
+     "21.6",
+     "540",
+     "17.7",
+     "1.92"
+    ],
+    [
+     "DFlash, depth 3",
+     "196,608",
+     "59,915",
+     3,
+     "60.0 (55.9-62.1)",
+     "655",
+     "18.0",
+     "1.05"
+    ],
+    [
+     "DFlash, depth 3",
+     "196,608",
+     "125,107",
+     1,
+     "50.5",
+     "519",
+     "unknown",
+     "unknown"
+    ],
+    [
+     "DFlash, depth 3",
+     "196,608",
+     "184,704",
+     1,
+     "48.2",
+     "445",
+     "18.1",
+     "1.05"
+    ],
+    [
+     "DFlash, depth 3",
+     "131,072",
+     "59,915",
+     1,
+     "56.1",
+     "661",
+     "17.6",
+     "0.99"
+    ],
+    [
+     "DFlash, depth 3",
+     "131,072",
+     "125,107",
+     1,
+     "51.8",
+     "540",
+     "17.6",
+     "0.99"
+    ],
+    [
+     "DFlash, depth 3",
+     "229,376",
+     "load only",
+     "-",
+     "-",
+     "-",
+     "17.6",
+     "1.45"
+    ],
+    [
+     "DFlash, depth 3",
+     "163,840",
+     "load only",
+     "-",
+     "-",
+     "-",
+     "17.6",
+     "0.98"
+    ]
+   ]
+  }
+ ]
+}
