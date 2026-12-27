@@ -8,7 +8,9 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
+import sys
 import tarfile
 import urllib.request
 from pathlib import Path
@@ -78,8 +80,19 @@ def _copy(src, dest):
     shutil.copytree(src, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
 
+def remove(folder):
+    """rmtree which also deletes read-only files (git objects on Windows)."""
+
+    def writable(function, path, _):
+        os.chmod(path, stat.S_IWRITE)
+        function(path)
+
+    if folder.exists():
+        shutil.rmtree(folder, **({"onexc": writable} if sys.version_info >= (3, 12) else {"onerror": writable}))
+
+
 def _fresh(folder):
-    shutil.rmtree(folder, ignore_errors=True)
+    remove(folder)
     folder.mkdir(parents=True)
     return folder
 

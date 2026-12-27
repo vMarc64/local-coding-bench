@@ -104,9 +104,7 @@ def run_task(args, server, data, task, number, log):
     work = Path(args.work).resolve()
     cache = work / "cache"
     trial = work / "trials" / args.label / task.id / f"run{number}"
-    shutil.rmtree(trial, ignore_errors=True)
-    if trial.exists():
-        sys.exit(f"cannot empty {trial}")
+    tasks.remove(trial)
     trial.mkdir(parents=True)
     worktree = trial / "project"
     worktree.mkdir()
@@ -182,7 +180,7 @@ def command_check(args):
     broken = []
     for task in tasks.TASKS.values():
         worktree = work / "check" / task.id
-        shutil.rmtree(worktree, ignore_errors=True)
+        tasks.remove(worktree)
         worktree.mkdir(parents=True)
         task.prepare(worktree, work / "cache")
         task.agent_image(work / "cache")
