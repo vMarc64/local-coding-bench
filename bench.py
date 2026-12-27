@@ -3,23 +3,22 @@
 
     python bench.py check                       # build the containers, no model needed
     python bench.py run --label my-config --base-url http://127.0.0.1:8080/v1
-    python bench.py report                      # Markdown tables from results/
+    python bench.py report                      # write RESULTS.md from results/
 """
 import argparse
 import json
 import os
-import platform
 import re
 import shutil
 import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lib import agent, containers, report, speed, tasks, telemetry  # noqa: E402
+from lib import agent, containers, meta, report, speed, tasks, telemetry  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -35,7 +34,7 @@ def get_json(url, api_key):
 def describe_server(args):
     base = args.base_url.rstrip("/")
     model = args.model or get_json(base + "/models", args.api_key)["data"][0]["id"]
-    context, build = args.context, None
+    context, build, props = args.context, None, {}
     try:  # llama.cpp only
         props = get_json(base.removesuffix("/v1") + "/props", args.api_key)
         context = context or props["default_generation_settings"]["n_ctx"]
@@ -44,7 +43,7 @@ def describe_server(args):
         pass
     if not context:
         sys.exit("--context is required: the server does not report its context size.")
-    return {"base_url": base, "api_key": args.api_key, "model": model, "context": context, "build": build,
+    return {"base_url": base, "api_key": args.api_key, "model": model, "context": context, "build": build, "props": props,
             "max_tokens": args.max_tokens, "thinking_format": args.thinking_format}
 
 
@@ -74,17 +73,49 @@ class ServerLog:
         return out
 
 
+def now():
+    return datetime.now().isoformat(timespec="seconds")
+
+
 def load(label):
-    path = RESULTS / f"{label}.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"label": label, "speed": [], "tasks": []}
+    """The unfinished campaign of this label, or a new one: a finished campaign is never written again."""
+    for path in sorted(RESULTS.glob(f"*_{label}.json"), reverse=True):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data["label"] == label and not data.get("finished"):
+            return data
+    started = now()
+    return {"label": label, "file": f"{started[:16].replace(':', '')}_{label}.json", "started": started,
+            "speed": [], "tasks": []}
+
+
+def describe_campaign(args, server, data):
+    """Hardware, engine, model, settings and harness of this campaign (see lib/meta.py)."""
+    pinned = json.loads((ROOT / "package.json").read_text())["dependencies"]["@earendil-works/pi-coding-agent"]
+    files, paths = meta.model_files(server["props"])
+    name = re.split(r"[/\\]", server["model"])[-1]
+    collected = {
+        "hardware": meta.hardware(),
+        "engine": {"name": "llama.cpp" if server["build"] else "unknown", "version": server["build"] or "unknown"},
+        "model": {"name": name, "files": files},
+        "settings": {"context": server["context"], "max_output_tokens": server["max_tokens"],
+                     **meta.server_settings(server["props"])},
+        "harness": {"name": "pi", "version": pinned, "settings": {
+            "thinking": "high", "thinking_format": server["thinking_format"] or "default",
+            "compaction": "on, 4096 tokens reserved", "extensions": "the bench guard only"}},
+        "bench": {"commit": meta.bench_commit()},
+    }
+    if args.meta:
+        meta.merge(collected, json.loads(Path(args.meta).read_text(encoding="utf-8")))
+    for key, value in collected.items():
+        data.setdefault(key, value)
+    return paths
 
 
 def save(data):
     RESULTS.mkdir(exist_ok=True)
+    data["updated"] = now()
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    (RESULTS / f"{data['label']}.json").write_text(text, encoding="utf-8", newline="\n")
+    (RESULTS / data["file"]).write_text(text, encoding="utf-8", newline="\n")
 
 
 def run_speed(args, server, data):
@@ -93,9 +124,10 @@ def run_speed(args, server, data):
         for run in range(1, args.speed_runs + 1):
             if (size, run) in done:
                 continue
+            started = now()
             with telemetry.Sampler(args.server_pid) as memory:
                 result = speed.one(server, size, run)
-            data["speed"].append({"size": size, "run": run, **result, "memory": memory.peaks})
+            data["speed"].append({"size": size, "run": run, "started": started, **result, "memory": memory.peaks})
             save(data)
             print(f"speed {size} #{run}: {result}", flush=True)
 
@@ -118,6 +150,7 @@ def run_task(args, server, data, task, number, log):
             container = containers.start_sandbox(image)
             agent.add_container(env, trial, worktree, container, task.mount)
         log.mark()
+        started = now()
         with telemetry.Sampler(args.server_pid) as memory:
             outcome = agent.run(trial, server, task, task.prompt(cache), env, worktree)
         speeds = log.speeds()
@@ -131,7 +164,8 @@ def run_task(args, server, data, task, number, log):
     verdict = task.verify(worktree, cache)
     (trial / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
     error = outcome.pop("error")
-    record = {"task": task.id, "run": number, **outcome, "had_error": bool(error),
+    record = {"task": task.id, "run": number, "started": started, **outcome, "had_error": bool(error),
+              "error": re.sub(r"(https?://|[A-Za-z]:[/\\]|/(home|Users)/)\S*", "...", error or "")[:200],
               "passed": verdict["passed"], "total": verdict["total"], "success": verdict["success"],
               "failed_tests": verdict["failures"], **speeds, "memory": memory.peaks}
     data["tasks"].append(record)
@@ -150,13 +184,7 @@ def command_run(args):
         sys.exit("run `npm ci` first")
     server = describe_server(args)
     data = load(args.label)
-    data.setdefault("date", date.today().isoformat())
-    data["server"] = {"model": re.split(r"[/\\]", server["model"])[-1], "context": server["context"],
-                      "build": server["build"], "max_tokens": server["max_tokens"],
-                      "thinking_format": server["thinking_format"]}
-    data["harness"] = {"pi": json.loads((ROOT / "package.json").read_text())["dependencies"]
-                       ["@earendil-works/pi-coding-agent"], "python": platform.python_version(),
-                       "os": platform.system()}
+    model_paths = describe_campaign(args, server, data)
     if args.note:
         data["note"] = args.note
     log = ServerLog(args.server_log)
@@ -171,7 +199,13 @@ def command_run(args):
         for number in range(1, (args.runs or task.passes) + 1):
             if number not in done:
                 run_task(args, server, data, task, number, log)
-    print(f"done in {time.monotonic() - started:.0f} s: {RESULTS / (args.label + '.json')}")
+    # Checksums last: reading the model files must not disturb the measurements.
+    for entry, path in zip(data["model"]["files"], model_paths):
+        if entry.get("sha256") == "unknown":
+            entry["sha256"] = meta.sha256(path)
+    data["finished"] = True
+    save(data)
+    print(f"done in {time.monotonic() - started:.0f} s: {RESULTS / data['file']}")
 
 
 def command_check(args):
@@ -212,11 +246,12 @@ def main():
     run.add_argument("--speed-runs", type=int, default=3)
     run.add_argument("--runs", type=int, help="runs per task (default: 3, and 5 for the task that separates)")
     run.add_argument("--note", help="free text kept with the results")
+    run.add_argument("--meta", help="JSON file completing hardware, engine, model and settings (see README)")
     run.set_defaults(do=command_run)
     check = commands.add_parser("check", help="build the containers and check the tasks, without any model")
     check.set_defaults(do=command_check)
-    table = commands.add_parser("report", help="Markdown tables from results/")
-    table.set_defaults(do=lambda a: print(report.markdown(RESULTS)))
+    table = commands.add_parser("report", help="write RESULTS.md (and the README summary) from results/")
+    table.set_defaults(do=lambda a: print(f"RESULTS.md written: {report.write(ROOT)} campaigns"))
     for p in (run, check):
         p.add_argument("--work", default=str(ROOT / "work"), help="downloads and trial folders")
     args = parser.parse_args()

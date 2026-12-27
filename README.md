@@ -16,6 +16,7 @@ Never compare speed alone: a model which writes twice as fast can still take lon
 ## Results
 
 <!-- RESULTS -->
+<!-- /RESULTS -->
 
 ## Run it on your machine
 
@@ -26,12 +27,13 @@ Needs: Git (with Git Bash on Windows), Node 22.19 or later, Python 3.12, Docker 
 npm ci
 python bench.py check      # builds the containers; each untouched project must fail its hidden tests
 python bench.py run --label my-gpu-my-model --base-url http://127.0.0.1:8080/v1 --server-log server.log
-python bench.py report
+python bench.py report      # writes RESULTS.md and the summary above
 ```
 
 One `run` command plays everything for one configuration: the speed test 3 times per size, `mini-bug` and
 `pc-swe-openjarvis-465` 3 times, `tb3-bun-sourcemap-leak` 5 times. Expect from one to several hours. Interrupted
-runs resume where they stopped.
+runs resume where they stopped. Each campaign gets its own file, `results/<date>_<label>.json`: a finished one is never
+overwritten, so `RESULTS.md` keeps the history.
 
 Useful options:
 
@@ -40,10 +42,22 @@ Useful options:
 | `--thinking-format qwen-chat-template` | switch thinking on for Qwen models |
 | `--server-log FILE` | llama.cpp log (`llama-server ... 2> server.log`): read and write speeds during the tasks |
 | `--server-pid N` | also record the server's own memory |
+| `--meta FILE.json` | what the bench cannot find alone (see below) |
 | `--only speed` | or `tasks`, or task names |
 | `--context N`, `--model NAME`, `--api-key KEY` | when the server cannot be asked |
 
 The bench sends no sampling settings: they, and the thinking effort, are part of **your** configuration.
+
+The bench records what it can find (system, CPU, GPU and driver on Windows, engine version, sampling defaults and
+model file checksums on llama.cpp, agent version). Give the rest with `--meta`; what is missing is written
+`unknown`, never guessed. No machine name or path, please.
+
+```json
+{"hardware": {"gpu": "...", "gpu_driver": "...", "motherboard": "...", "ram": "...", "disks": "..."},
+ "engine": {"command": "llama-server -m model.gguf ..."},
+ "model": {"quantization": "..."},
+ "settings": {"kv_cache": "...", "placement": "...", "draft": "...", "effort": "...", "reasoning_budget": 0}}
+```
 
 ### Safety
 
@@ -164,8 +178,8 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
 ## Add your configuration
 
 1. Start your server, run `python bench.py run --label <gpu>-<model>-<quant> --base-url ...`.
-2. Send `results/<label>.json` in a pull request with, in its description, your hardware, your server version and
-   its exact command line. The file holds figures only: no code, no path, no machine name.
+2. Send your `results/<date>_<label>.json` in a pull request, made with `--meta` so that it holds your hardware and
+   your exact server command line. The file holds figures and settings only: no code, no path, no machine name.
 3. Do not edit prompts, tasks or limits: otherwise your figures cannot be compared.
 
 ## Sources and licenses

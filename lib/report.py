@@ -1,15 +1,47 @@
-"""Markdown tables from results/*.json: median (minimum to maximum)."""
+"""RESULTS.md from results/*.json: every campaign, oldest first, every run. Nothing is typed by hand.
+
+One results file is one campaign; files are never overwritten by a later campaign.
+"""
 import json
 import statistics
+
+SIZES = ("2K", "20K", "60K")
+UNKNOWN = "unknown"
+SETUP = {
+    "hardware": [("gpu", "GPU"), ("gpu_driver", "GPU driver"), ("cpu", "CPU"), ("motherboard", "Motherboard"),
+                 ("ram", "RAM"), ("disks", "Disks"), ("os", "System")],
+    "engine": [("name", "Engine"), ("version", "Engine version"), ("command", "Server command line")],
+    "model": [("name", "Model"), ("quantization", "Quantization"), ("files", "Model files")],
+    "settings": [("context", "Context"), ("kv_cache", "KV cache"), ("placement", "Placement"),
+                 ("draft", "Draft / speculation"), ("effort", "Thinking effort"),
+                 ("reasoning_budget", "Thinking budget (tokens)"), ("temperature", "Temperature"),
+                 ("top_p", "Top-p"), ("top_k", "Top-k"), ("min_p", "Min-p"), ("seed", "Seed"),
+                 ("max_output_tokens", "Output limit per answer")],
+    "harness": [("name", "Harness"), ("version", "Harness version"), ("settings", "Harness settings")],
+}
+
+
+def load(folder):
+    campaigns = [json.loads(f.read_text(encoding="utf-8")) for f in folder.glob("*.json")]
+    return sorted(campaigns, key=lambda c: (c.get("started", ""), c["label"]))
+
+
+def value(x):
+    if x is None or x == "" or x == {} or x == []:
+        return UNKNOWN
+    return str(x).replace("|", "\\|").replace("\n", " ")
+
+
+def number(x, digits=0):
+    return UNKNOWN if x is None else f"{x:,.{digits}f}"
 
 
 def spread(values, digits=0):
     values = [v for v in values if v is not None]
     if not values:
-        return "-"
-    f = lambda v: f"{v:,.{digits}f}"
-    middle = f(statistics.median(values))
-    low, high = f(min(values)), f(max(values))
+        return UNKNOWN
+    middle = number(statistics.median(values), digits)
+    low, high = number(min(values), digits), number(max(values), digits)
     return middle if low == high else f"{middle} ({low}-{high})"
 
 
@@ -18,32 +50,130 @@ def table(header, rows):
     return "\n".join(lines + ["| " + " | ".join(map(str, r)) + " |" for r in rows])
 
 
-def markdown(folder):
-    configs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.json"))]
-    speed_rows, task_rows = [], []
-    for c in configs:
-        for size in ("2K", "20K", "60K"):
-            runs = [r for r in c["speed"] if r["size"] == size]
-            if not runs:
-                continue
-            memory = lambda key: spread([r["memory"].get(key) for r in runs], 1)
-            speed_rows.append([c["label"], size, len(runs), spread([r["prompt_tokens"] for r in runs]),
-                               spread([r.get("read_tps") for r in runs]), spread([r.get("write_tps") for r in runs], 1),
-                               memory("vram_gib"), memory("gpu_shared_gib"), memory("ram_used_gib")])
-        names = dict.fromkeys(r["task"] for r in c["tasks"])
-        for name in names:
+def harness(c):
+    return value(c.get("harness", {}).get("name"))
+
+
+def when(c):
+    return value(c.get("started", "")[:16].replace("T", " "))
+
+
+def memory(runs, key):
+    return spread([r.get("memory", {}).get(key) for r in runs], 1)
+
+
+def task_names(c):
+    return dict.fromkeys(r["task"] for r in c["tasks"])
+
+
+def summary(campaigns):
+    tasks, speed = [], []
+    for c in campaigns:
+        for name in task_names(c):
             runs = [r for r in c["tasks"] if r["task"] == name]
-            memory = lambda key: spread([r["memory"].get(key) for r in runs], 1)
-            task_rows.append([
-                c["label"], name, len(runs), f"{sum(r['success'] for r in runs)}/{len(runs)}",
+            tasks.append([
+                when(c), c["label"], harness(c), name, f"{sum(r['success'] for r in runs)}/{len(runs)}",
                 spread([r["passed"] for r in runs]) + f" of {max(r['total'] for r in runs)}",
                 spread([r["seconds"] for r in runs]), spread([r["tokens_out"] for r in runs]),
                 spread([r.get("write_tps") for r in runs], 1), spread([r.get("read_tps") for r in runs]),
-                spread([r["max_context"] for r in runs]), memory("vram_gib"), memory("gpu_shared_gib"),
-                memory("ram_used_gib")])
-    return ("### Tasks\n\n" + table(
-        ["Config", "Task", "Runs", "Solved", "Hidden tests passed", "Time (s)", "Tokens written",
+                spread([r["max_context"] for r in runs]), memory(runs, "vram_gib"),
+                memory(runs, "gpu_shared_gib"), memory(runs, "ram_used_gib")])
+        for size in SIZES:
+            runs = [r for r in c["speed"] if r["size"] == size]
+            if runs:
+                speed.append([
+                    when(c), c["label"], size, len(runs), spread([r["prompt_tokens"] for r in runs]),
+                    spread([r.get("read_tps") for r in runs]), spread([r.get("write_tps") for r in runs], 1),
+                    memory(runs, "vram_gib"), memory(runs, "gpu_shared_gib"), memory(runs, "ram_used_gib")])
+    return ("### Coding tasks\n\nMedian (minimum-maximum) over the runs.\n\n" + table(
+        ["Date", "Config", "Harness", "Task", "Solved", "Tests passed", "Time (s)", "Tokens written",
          "Write tok/s", "Read tok/s", "Max context", "GPU memory (GiB)", "GPU spill (GiB)", "PC RAM (GiB)"],
-        task_rows) + "\n\n### Raw speed\n\n" + table(
-        ["Config", "Context", "Runs", "Prompt tokens", "Read tok/s", "Write tok/s", "GPU memory (GiB)",
-         "GPU spill (GiB)", "PC RAM (GiB)"], speed_rows))
+        tasks) + "\n\n### Raw speed\n\n" + table(
+        ["Date", "Config", "Context", "Runs", "Prompt tokens", "Read tok/s", "Write tok/s", "GPU memory (GiB)",
+         "GPU spill (GiB)", "PC RAM (GiB)"], speed))
+
+
+def why(run):
+    """Why a run failed or stopped; empty when it solved the task."""
+    reasons = []
+    if run.get("exit") == "timeout":
+        reasons.append("time limit")
+    if run.get("truncated"):
+        reasons.append("answer cut by the output limit")
+    if run.get("had_error"):
+        reasons.append("agent error: " + run.get("error", UNKNOWN))
+    if not run["success"]:
+        names = run.get("failed_tests") or []
+        shown = ", ".join(n.split("::")[-1] for n in names[:4]) + (", ..." if len(names) > 4 else "")
+        reasons.append(f"{run['total'] - run['passed']} hidden tests failed" + (f" ({shown})" if shown else ""))
+    return value("; ".join(reasons)) if reasons else ""
+
+
+def setup(c):
+    rows = []
+    for section, fields in SETUP.items():
+        data = c.get(section, {})
+        for key, title in fields:
+            x = data.get(key)
+            if key == "files" and x:
+                x = "<br>".join(f"`{f['file']}`, {number(f['size'])} bytes, SHA-256 `{f['sha256']}`" for f in x)
+            elif key == "command" and x:
+                x = f"`{x}`"
+            elif isinstance(x, dict):
+                x = ", ".join(f"{k}: {v}" for k, v in x.items())
+            rows.append([title, value(x)])
+    rows.append(["Bench version (commit)", value(c.get("bench", {}).get("commit"))])
+    rows.append(["Started", when(c)])
+    if c.get("note"):
+        rows.append(["Note", value(c["note"])])
+    return table(["Setting", "Value"], rows)
+
+
+def campaign(c):
+    out = [f"## {when(c)} - {c['label']} (harness: {harness(c)})", setup(c)]
+    if c["tasks"]:
+        rows = [[
+            r["task"], r["run"], value(r.get("started", "")[11:19]), harness(c), number(r["seconds"]),
+            f"{r['passed']}/{r['total']}", "yes" if r["success"] else "no", number(r["tokens_out"]),
+            number(r.get("reasoning_tokens")), number(r.get("thinking_chars")), number(r.get("tokens_in")),
+            number(r.get("tokens_cached")), number(r.get("write_tps"), 1), number(r.get("read_tps")),
+            number(r["max_context"]), number(r["turns"]), number(r["tool_calls"]),
+            number(r.get("memory", {}).get("vram_gib"), 1), number(r.get("memory", {}).get("gpu_shared_gib"), 1),
+            number(r.get("memory", {}).get("ram_used_gib"), 1), why(r)] for r in c["tasks"]]
+        out.append("### Every task run\n\n" + table(
+            ["Task", "Run", "At", "Harness", "Time (s)", "Tests", "Solved", "Tokens written", "of which thinking",
+             "Thinking (characters)", "Tokens read (new)", "Tokens read (cached)", "Write tok/s", "Read tok/s",
+             "Max context", "Turns", "Tool calls", "GPU memory (GiB)", "GPU spill (GiB)", "PC RAM (GiB)",
+             "Why it failed or stopped"], rows))
+    if c["speed"]:
+        rows = [[
+            r["size"], r["run"], value(r.get("started", "")[11:19]), number(r["seconds"], 1),
+            number(r["prompt_tokens"]), number(r["completion_tokens"]), number(r.get("read_tps")),
+            number(r.get("write_tps"), 1), number(r.get("memory", {}).get("vram_gib"), 1),
+            number(r.get("memory", {}).get("gpu_shared_gib"), 1),
+            number(r.get("memory", {}).get("ram_used_gib"), 1)] for r in c["speed"]]
+        out.append("### Every speed run\n\n" + table(
+            ["Context", "Run", "At", "Time (s)", "Tokens read", "Tokens written", "Read tok/s", "Write tok/s",
+             "GPU memory (GiB)", "GPU spill (GiB)", "PC RAM (GiB)"], rows))
+    return "\n\n".join(out)
+
+
+def write(root):
+    """Write RESULTS.md, and the summary between the markers of README.md."""
+    campaigns = load(root / "results")
+    if not campaigns:
+        raise SystemExit("no results yet")
+    last = max(c.get("updated", c.get("started", "")) for c in campaigns)[:16].replace("T", " ")
+    head = (f"# Results\n\nLast measurement: {value(last)}. Generated by `python bench.py report` from "
+            "`results/`: do not edit. One section per campaign, oldest first; earlier campaigns are kept.")
+    text = "\n\n".join([head, "## All campaigns", summary(campaigns), *map(campaign, campaigns)]) + "\n"
+    (root / "RESULTS.md").write_text(text, encoding="utf-8", newline="\n")
+    readme = root / "README.md"
+    begin, end = "<!-- RESULTS -->", "<!-- /RESULTS -->"
+    content = readme.read_text(encoding="utf-8")
+    if begin in content and end in content:
+        block = (f"{begin}\n\nLast measurement: {value(last)}. Every run, with all settings, is in "
+                 f"[RESULTS.md](RESULTS.md).\n\n{summary(campaigns)}\n\n{end}")
+        content = content[:content.index(begin)] + block + content[content.index(end) + len(end):]
+        readme.write_text(content, encoding="utf-8", newline="\n")
+    return len(campaigns)

@@ -69,6 +69,7 @@ def command(trial, server, tools, prompt):
 def read_trace(path):
     tokens = dict.fromkeys(("input", "output", "cacheRead", "cacheWrite"), 0)
     turns = tool_calls = truncated = biggest = 0
+    thinking = 0
     error = None
     text = path.read_text(encoding="utf-8", errors="replace")
     for line in text.splitlines():
@@ -87,9 +88,11 @@ def read_trace(path):
             tokens[k] += usage.get(k, 0) or 0
         biggest = max(biggest, sum(usage.get(k, 0) or 0 for k in ("input", "cacheRead", "cacheWrite", "output")))
         truncated += message.get("stopReason") == "length"
+        content = message.get("content")
+        thinking += sum(len(b.get("thinking", "")) for b in content if isinstance(b, dict)) if isinstance(content, list) else 0
         error = message.get("errorMessage") or error
     return {"tokens_in": tokens["input"], "tokens_cached": tokens["cacheRead"], "tokens_out": tokens["output"],
-            "turns": turns, "tool_calls": tool_calls, "truncated": truncated, "max_context": biggest,
+            "thinking_chars": thinking, "turns": turns, "tool_calls": tool_calls, "truncated": truncated, "max_context": biggest,
             "compactions": len(re.findall(r'"type"\s*:\s*"compaction_(?:start|begin)"', text)), "error": error}
 
 
