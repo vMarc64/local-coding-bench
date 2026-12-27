@@ -1,0 +1,124 @@
+{
+  "label": "qwen4-35b-iq3xxs-sans-mtp-256k",
+  "file": "2026-12-27T1702_qwen4-35b-iq3xxs-sans-mtp-256k.json",
+  "started": "2026-12-27T17:02:03",
+  "speed": [
+    {
+      "size": "2K",
+      "run": 1,
+      "started": "2026-12-27T17:02:04",
+      "prompt_tokens": 1979,
+      "completion_tokens": 1024,
+      "seconds": 11.42,
+      "read_tps": 1829.2,
+      "write_tps": 98.9,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 19.98,
+        "vram_gib": 18.74,
+        "gpu_shared_gib": 2.92,
+        "server_vram_gib": 17.58,
+        "server_gpu_shared_gib": 2.15,
+        "server_ram_gib": 2.84
+      }
+    },
+    {
+      "size": "20K",
+      "run": 1,
+      "started": "2026-12-27T17:02:15",
+      "prompt_tokens": 22223,
+      "completion_tokens": 1024,
+      "seconds": 20.01,
+      "read_tps": 2400.2,
+      "write_tps": 95.3,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 20.5,
+        "vram_gib": 18.77,
+        "gpu_shared_gib": 2.92,
+        "server_vram_gib": 17.62,
+        "server_gpu_shared_gib": 2.15,
+        "server_ram_gib": 3.28
+      }
+    },
+    {
+      "size": "60K",
+      "run": 1,
+      "started": "2026-12-27T17:02:35",
+      "prompt_tokens": 65749,
+      "completion_tokens": 1024,
+      "seconds": 41.76,
+      "read_tps": 2166.3,
+      "write_tps": 89.8,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 21.19,
+        "vram_gib": 18.86,
+        "gpu_shared_gib": 2.92,
+        "server_vram_gib": 17.7,
+        "server_gpu_shared_gib": 2.15,
+        "server_ram_gib": 3.87
+      }
+    }
+  ],
+  "tasks": [],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096"
+  },
+  "model": {
+    "name": "qwen4-35b-iq3xxs",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "size": 17214963808,
+        "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+      },
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+        "size": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "quantization": "UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 262144,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "seed": 291219,
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 999, -ot per_layer_token_embd=CPU",
+    "draft": "none",
+    "effort": "high",
+    "reasoning_budget": "4096"
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0",
+    "settings": {
+      "thinking": "high",
+      "thinking_format": "qwen-chat-template",
+      "compaction": "on, 4096 tokens reserved",
+      "extensions": "the bench guard only"
+    }
+  },
+  "bench": {
+    "commit": "659ad78e3d2f"
+  },
+  "updated": "2026-12-27T17:03:17",
+  "finished": true
+}
