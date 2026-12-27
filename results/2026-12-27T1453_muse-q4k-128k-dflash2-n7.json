@@ -1,0 +1,124 @@
+{
+  "label": "muse-q4k-128k-dflash2-n7",
+  "file": "2026-12-27T1453_muse-q4k-128k-dflash2-n7.json",
+  "started": "2026-12-27T14:53:57",
+  "speed": [
+    {
+      "size": "2K",
+      "run": 1,
+      "started": "2026-12-27T14:53:58",
+      "prompt_tokens": 1921,
+      "completion_tokens": 1024,
+      "seconds": 24.38,
+      "read_tps": 741.5,
+      "write_tps": 47.0,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 24.18,
+        "vram_gib": 18.73,
+        "gpu_shared_gib": 1.78,
+        "server_vram_gib": 17.54,
+        "server_gpu_shared_gib": 0.99,
+        "server_ram_gib": 1.73
+      }
+    },
+    {
+      "size": "20K",
+      "run": 1,
+      "started": "2026-12-27T14:54:22",
+      "prompt_tokens": 20375,
+      "completion_tokens": 1024,
+      "seconds": 49.28,
+      "read_tps": 730.6,
+      "write_tps": 48.0,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 24.22,
+        "vram_gib": 18.76,
+        "gpu_shared_gib": 1.79,
+        "server_vram_gib": 17.56,
+        "server_gpu_shared_gib": 0.99,
+        "server_ram_gib": 1.67
+      }
+    },
+    {
+      "size": "60K",
+      "run": 1,
+      "started": "2026-12-27T14:55:11",
+      "prompt_tokens": 59915,
+      "completion_tokens": 1024,
+      "seconds": 114.33,
+      "read_tps": 642.0,
+      "write_tps": 49.1,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 20.72,
+        "vram_gib": 18.72,
+        "gpu_shared_gib": 1.79,
+        "server_vram_gib": 17.6,
+        "server_gpu_shared_gib": 0.99,
+        "server_ram_gib": 1.64
+      }
+    }
+  ],
+  "tasks": [],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192 --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngld 99 --spec-type draft-dflash2 --spec-draft-n-max 7"
+  },
+  "model": {
+    "name": "muse-glimmer-30b-q4",
+    "files": [
+      {
+        "file": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "size": 15686273440,
+        "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+      },
+      {
+        "file": "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "size": 1883980192,
+        "sha256": "f60ab6dee1087d830cea161e8b9aa0190fe4e1dd857a78caa892aa2664f461d2"
+      }
+    ],
+    "quantization": "INT4 Q4_K"
+  },
+  "settings": {
+    "context": 131072,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0,
+    "seed": 291219,
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 99",
+    "draft": "--model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngld 99 --spec-type draft-dflash2 --spec-draft-n-max 7",
+    "effort": "high",
+    "reasoning_budget": "8192"
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0",
+    "settings": {
+      "thinking": "high",
+      "thinking_format": "default",
+      "compaction": "on, 4096 tokens reserved",
+      "extensions": "the bench guard only"
+    }
+  },
+  "bench": {
+    "commit": "56268e9a07a7"
+  },
+  "updated": "2026-12-27T14:57:06",
+  "finished": true
+}
