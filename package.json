@@ -1,0 +1,11 @@
+{
+  "name": "local-coding-bench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Speed and coding tasks against any OpenAI-compatible server",
+  "license": "MIT",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "lodash": "4.18.1"
+  }
+}
