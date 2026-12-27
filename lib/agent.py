@@ -74,6 +74,7 @@ def read_trace(path):
     turns = tool_calls = truncated = biggest = 0
     thinking = broken = 0
     error = None
+    tool_ms, running = 0, set()
     text = path.read_text(encoding="utf-8", errors="replace")
     for line in text.splitlines():
         try:
@@ -82,6 +83,10 @@ def read_trace(path):
             continue
         if event.get("type") == "tool_execution_start":
             tool_calls += 1
+            running.add(event.get("toolCallId"))
+        if event.get("type") == "tool_execution_end":
+            running.discard(event.get("toolCallId"))
+            tool_ms += event.get("durationMs") or 0
         message = event.get("message", {})
         if event.get("type") != "message_end" or message.get("role") != "assistant":
             continue
@@ -100,7 +105,7 @@ def read_trace(path):
         broken += not any(b.get("type") == "toolCall" for b in blocks) and bool(BROKEN_CALL.search(written))
     return {"tokens_in": tokens["input"], "tokens_cached": tokens["cacheRead"], "tokens_out": tokens["output"],
             "thinking_chars": thinking, "turns": turns, "tool_calls": tool_calls, "truncated": truncated, "max_context": biggest,
-            "broken_tool_calls": broken,
+            "broken_tool_calls": broken, "tool_seconds": round(tool_ms / 1000, 1), "unfinished_tool": bool(running),
             "compactions": len(re.findall(r'"type"\s*:\s*"compaction_(?:start|begin)"', text)), "error": error}
 
 

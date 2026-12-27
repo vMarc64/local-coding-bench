@@ -199,7 +199,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 0.0,
+      "unfinished_tool": false
     },
     {
       "task": "mini-bug",
@@ -233,7 +235,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 0.0,
+      "unfinished_tool": false
     },
     {
       "task": "mini-bug",
@@ -267,7 +271,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 0.0,
+      "unfinished_tool": false
     },
     {
       "task": "pc-swe-openjarvis-465",
@@ -301,7 +307,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 40.1,
+      "unfinished_tool": false
     },
     {
       "task": "pc-swe-openjarvis-465",
@@ -335,7 +343,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 45.2,
+      "unfinished_tool": false
     },
     {
       "task": "pc-swe-openjarvis-465",
@@ -369,7 +379,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 39.2,
+      "unfinished_tool": false
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -411,7 +423,9 @@
         "gpu_shared_gib": 0.99,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 42.6,
+      "unfinished_tool": false
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -455,7 +469,9 @@
         "gpu_shared_gib": 0.97,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 82.4,
+      "unfinished_tool": false
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -501,7 +517,9 @@
         "gpu_shared_gib": 0.97,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 81.5,
+      "unfinished_tool": false
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -546,7 +564,9 @@
         "gpu_shared_gib": 0.97,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 95.0,
+      "unfinished_tool": false
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -590,7 +610,9 @@
         "gpu_shared_gib": 0.97,
         "server_vram_gib": 17.37,
         "server_gpu_shared_gib": 0.18
-      }
+      },
+      "tool_seconds": 26.5,
+      "unfinished_tool": false
     }
   ],
   "hardware": {
