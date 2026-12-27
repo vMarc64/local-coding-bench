@@ -55,7 +55,7 @@
   "bench": {
     "commit": "c0639be"
   },
-  "note": "Stopped after the speed test and the first mini-bug run; the remaining runs resume later.",
+  "note": "Stopped after the speed test and the first mini-bug run; the remaining runs were made later the same day with the same model and settings, on a later commit of the bench (same requests, tasks and harness).",
   "speed": [
     {
       "size": "2K",
