@@ -215,7 +215,9 @@ class Figures:
                 tasks[task_name(name)] = [sum(bool(r["success"]) for r in rows), len(rows)] + (
                     [round(median(times), 1), round(min(times), 1), round(max(times), 1)] if times else [])
             out.append({
-                "i": numbers.setdefault(same, len(numbers)), "m": report.model(c), "e": report.engine(c),
+                "i": numbers.setdefault(same, len(numbers)), "m": report.model(c),
+                # "Anthropic API" would read as paid by the token: these runs come from my subscription.
+                "e": who if report.with_account(c) else report.engine(c),
                 "f": effort(c), "a": who or "", "w": report.window(c["settings"].get("context")), "k": draft_kind(c),
                 "d": report.draft(c) + (", read on demand" if report.lazy(c) else ""), "o": older,
                 "t": report.when(c), "s": speed, "j": tasks, "v": self._details(c),
@@ -263,7 +265,7 @@ class Figures:
         rows = [
             ("Model file", ", ".join(filter(None, (file.get("file") or c["model"].get("quantization"),
                                                    file.get("sha256") and "sha256 " + file["sha256"][:12])))),
-            ("Engine", report.engine(c) if report.with_account(c) else
+            ("Engine", None if report.with_account(c) else  # the line below says it, with its version
              f"{report.engine(c)} {c['engine'].get('version') or 'version not noted'}"),
             ("Agent", f"{agent(c)} {c['harness'].get('version') or ''}".strip() if c["tasks"] and agent(c) else None),
             ("Thinking effort", x.get("effort")),

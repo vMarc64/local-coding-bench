@@ -266,7 +266,8 @@ class Site(unittest.TestCase):
                     self.assertIn(show(statistics.median(values)), results)
         self.assertNotRegex(scale, r"GiB|not measured|unknown|Anthropic API")
         for name, page in pages.items():
-            self.assertNotRegex(page, r"(?i)\busd\b|_usd|\$\d|public api|my week", name)
+            self.assertNotRegex(page, r"(?i)\busd\b|_usd|\$\d|public api|anthropic api|my week", name)
+        self.assertIn('<option value="Claude Code">Claude Code</option>', pages["tested.html"].split('id="f-e"')[1].split("</select>")[0])
         local = max((c.get("updated") or c["started"])[:16] for c in figures.done if not report.with_account(c))
         self.assertIn(f'Last measurement: {local.replace("T", " ")}.', pages["index.html"])
         for c in report.load(self.root / "results"):
