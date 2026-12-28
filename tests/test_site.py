@@ -23,8 +23,7 @@ from lib.tasks import TASKS  # noqa: E402
 from lib.website.figures import Figures  # noqa: E402
 from test_report import FAKE, MINIMAL  # noqa: E402
 
-HAND = ("README.md", "HOW_TO_READ.md", "ANALYSIS.md", "ranking.json", "gaps.json", "prompts.json", "package.json",
-        "prices.json")
+HAND = ("README.md", "HOW_TO_READ.md", "ANALYSIS.md", "ranking.json", "gaps.json", "prompts.json", "package.json")
 
 
 class Page(HTMLParser):
@@ -262,12 +261,14 @@ class Site(unittest.TestCase):
             for e in entries:
                 for show, values in ((report.duration, [r["seconds"] for r in e["runs"]]),
                                      (report.number, [r["tokens_out"] for r in e["runs"]]),
-                                     (lambda v: report.number(v, 3), e["prices"])):
-                    if values:
-                        self.assertIn(show(statistics.median(values)), scale)
-                        self.assertIn(show(statistics.median(values)), results)
-        self.assertEqual(scale.count("none, local"), 2 * 3)
-        self.assertNotRegex(scale, r"GiB|not measured|unknown")
+                                     (report.number, [report.tokens_read(r) for r in e["runs"]])):
+                    self.assertIn(show(statistics.median(values)), scale)
+                    self.assertIn(show(statistics.median(values)), results)
+        self.assertNotRegex(scale, r"GiB|not measured|unknown|Anthropic API")
+        for name, page in pages.items():
+            self.assertNotRegex(page, r"(?i)\busd\b|_usd|\$\d|public api|my week", name)
+        local = max((c.get("updated") or c["started"])[:16] for c in figures.done if not report.with_account(c))
+        self.assertIn(f'Last measurement: {local.replace("T", " ")}.', pages["index.html"])
         for c in report.load(self.root / "results"):
             if report.with_account(c):
                 self.assertFalse(c["memory"] or any("memory" in r for r in c["tasks"]))
@@ -275,6 +276,45 @@ class Site(unittest.TestCase):
                 self.assertNotRegex(raw, r"_gib|\"memory\"")
                 own = (self.root / "CAMPAIGNS.md").read_text(encoding="utf-8").split(f'<a id="{c["id"]}"></a>')[1]
                 self.assertNotIn("GiB", own.split("</details>")[0])
+
+    def test_claude_runs_to_come(self):
+        """tb3, older versions, a run my budget cut, a figure or a task missing: nothing to change in the pages."""
+        run = {"task": "tb3-bun-sourcemap-leak", "run": 1, "passed": 1, "total": 1, "success": True, "seconds": 601.0,
+               "tokens_in": 5, "tokens_cached": 7000000, "tokens_cache_written": 90000, "tokens_out": 45678,
+               "stream_write_tps": 150.0, "cost_usd": 7.5}
+        cut = {**run, "run": 2, "passed": 0, "success": False, "seconds": 5999.0, "flag": "cut by the budget",
+               "had_error": True, "error": "Reached maximum budget ($8)", "cost_usd": 8.01}
+        for hour, name, tasks in ((10, "claude-opus-5-5", [cut]), (11, "claude-sonnet-5-5", [run, cut]),
+                                  (12, "claude-sonnet-5-6", [{**run, "tokens_cached": None}])):
+            self.add(f"2027-03-03T{hour}00_{name}.json", {
+                "label": name, "started": f"2027-03-03T{hour}:00:00", "tasks": tasks, "model": {"name": name},
+                "engine": {"name": "Anthropic API"}, "settings": {"effort": "high"},
+                "harness": {"name": "claude-code", "version": "2.1.352",
+                            "settings": {"account": True, "budget_per_run_usd": 8.0}}})
+        pages, scale = self.pages(), Figures(self.root).scale
+        section = pages["compare.html"].split('id="claude"')[1].split("</section>")[0]
+        self.assertEqual(section.count("<details"), 3)
+        self.assertEqual(section.count(" open>"), 3, "readable without JavaScript")
+        for _, entries in scale:  # the same lines for each task, in the same order
+            self.assertEqual([e["model"] for e in entries][:5], [
+                "Claude Haiku 5.5", "Claude Sonnet 5.5", "Claude Sonnet 5.6", "Claude Opus 5.5", "Claude Opus 5.6"])
+        tb3 = {e["model"]: e for e in dict(scale)["tb3-bun-sourcemap-leak"] if not e["section"]}
+        self.assertEqual([(len(e["runs"]), e["cut"]) for e in tb3.values()], [(0, 0), (1, 1), (1, 0), (0, 1), (0, 0)])
+        block = section.split("<h3>tb3</h3>")[1]
+        self.assertIn("<b>1/1</b></span><span>1 run cut by the budget</span>", block)
+        self.assertIn('<span class="none">1 run cut by the budget</span>', block)
+        self.assertIn('<span class="none">not measured</span>', block)
+        self.assertNotIn("0/", block.split("Muse")[0])
+        self.assertNotIn("10 min 01 to", block, "no range for one run")
+        results, details = ((self.root / n).read_text(encoding="utf-8") for n in ("RESULTS.md", "CAMPAIGNS.md"))
+        rows = [l.split(" | ") for l in results.split('<a id="claude"></a>')[1].splitlines() if l.startswith("| [tb3]")]
+        by = {r[1]: r for r in rows}
+        self.assertEqual(by["Claude Sonnet 5.5"][4:8], ["**1/1**, 1 run cut by the budget", "10 min 01", "45,678", "7,090,005"])
+        self.assertEqual(by["Claude Opus 5.5"][4:7], ["1 run cut by the budget", "not measured", "not measured"])
+        self.assertEqual(by["Claude Sonnet 5.6"][7:11], ["not measured", "5", "not measured", "90,000"])
+        self.assertIn("| cut by the budget, not counted |", details)
+        for text in (*pages.values(), results, details):
+            self.assertNotRegex(text, r"(?i)_usd|\$\d")
 
     def test_nothing_private_nor_borrowed(self):
         hidden = [l.strip() for p in (ROOT / "tasks").rglob("hidden/**/*") if p.is_file()

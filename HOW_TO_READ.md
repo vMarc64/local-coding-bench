@@ -21,17 +21,15 @@ The program which reads the model's answers and does what it asks: read and writ
 I play the same tasks with another one, the two are compared apart, under "Same model, other agent" in
 [RESULTS.md](RESULTS.md), and only my pi runs enter the ranking.
 
-<a id="account"></a>
+<a id="tokens-read"></a>
 
-### Price and share of my week
+### Tokens read
 
-For the Claude models. My subscription does not bill tokens: the price is what the tokens of a run would cost at the
-public API rates kept in [prices.json](prices.json), with their source and date. Claude Code gives a figure of its
-own: it is beside mine in [CAMPAIGNS.md](CAMPAIGNS.md), run by run.
-
-The share of my week, also in [CAMPAIGNS.md](CAMPAIGNS.md), is the part of my weekly allowance used while the runs
-played, read before and after each run. Other sessions of my account count too, and it is read with a precision of one
-point out of 100.
+Everything the model was given during a run. The whole conversation goes back to it at each round trip, so the same
+tokens count several times. They are of three kinds: new, taken from the cache (already read, not worked out again) and
+put in the cache (read for the first time and kept for the next round trips). Claude's service counts the last kind
+apart. My local servers do not: it is "not measured" for them, and those tokens are among the new ones. To compare what
+was read for the first time, take new plus put in the cache for Claude, and new for a local model.
 
 <a id="first-message"></a>
 

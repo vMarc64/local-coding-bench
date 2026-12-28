@@ -93,3 +93,4 @@ dialog{border:1px solid var(--line2);border-radius:12px;padding:20px 24px;max-wi
 .gr[style="--n:1"]{max-width:860px}@media(min-width:761px){.gr[style="--n:1"]{grid-template-columns:240px minmax(0,1fr)}}
 @media(min-width:1300px){.tc{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 40px;align-items:start}.tc .prompt,.tc .tr{max-width:none}}
 .sd dl{padding:6px 0 4px}
+.task,.task:last-of-type{border-bottom:0}.task+.task{margin-top:28px}.task>summary{margin-bottom:1px}.task>.three{padding:0}

@@ -363,15 +363,15 @@ class Views:
             who, colour = f'<a class="who" href="{e["section"].id}.html">{self.name(e["section"])}', self.f.colour(e["section"])
         else:
             who = (f'<a class="who" href="tested.html?model={report.slug(e["model"])}">{esc(e["model"])} '
-                   f"<span>on {esc(e['engine'])}</span>")
+                   "<span>in Claude Code</span>")
             colour = 0
         who += (f' <span class="tag" data-tip="Thinking effort">{esc(e["effort"])}</span>' if e["effort"] else "") + "</a>"
-        values = [v for v in values if v is not None]
         if not values:
             return self.row(who, colour, None, top, empty=empty)
-        middle, span = median(values), f"{show(min(values))} to {show(max(values))}"
-        return self.row(who, colour, middle, top, show(middle), f"{show(middle)}, median\n{span}\nwith {e['agent']}",
-                        f'<div class="sub">{below}<span>{span}</span></div>')
+        middle, low, high = median(values), show(min(values)), show(max(values))
+        span = f"{low} to {high}" if low != high else ""  # one run: no range
+        return self.row(who, colour, middle, top, show(middle), "\n".join(x for x in (f"{show(middle)}, median", span, f"with {e['agent']}") if x),
+                        f'<div class="sub">{below}<span>{span}</span></div>' if below or span else "")
 
     def _claude(self):
         """Apart from my models and never in my ranking: another program, on another machine."""
@@ -379,30 +379,31 @@ class Views:
         if not f.scale:
             return ""
 
-        def dollars(x):
-            return f"${report.number(x, 3)}"
+        def result(e):
+            note = report.cut_note(e)
+            return dots(e["runs"]) + (f"<span>{note}</span>" if note else "")
 
+        columns = (
+            ("Time", "median", report.duration, lambda r: r["seconds"], result),
+            ("Tokens written", "median", report.number, lambda r: r.get("tokens_out"), None),
+            ("Tokens read", "in all, median", report.number, report.tokens_read, None))
         for task, entries in f.scale:
-            columns = (
-                ("Time", "median", report.duration, lambda e: [r["seconds"] for r in e["runs"]], lambda e: dots(e["runs"])),
-                ("Tokens written", "median", report.number, lambda e: [r.get("tokens_out") for r in e["runs"]], None),
-                ("Price of a run", "US dollars, median", dollars, lambda e: e["prices"], None))
             boxes = ""
-            for title, what, show, values, below in columns:
-                top = max((median(v) for e in entries for v in [[x for x in values(e) if x is not None]] if v), default=1)
+            for title, what, show, value, below in columns:
+                lines = [(e, [x for x in map(value, e["runs"]) if x is not None]) for e in entries]
+                top = max((median(v) for _, v in lines if v), default=1)
                 boxes += f'<div class="box"><h3>{title}<small>{what}</small></h3>' + "".join(
-                    self._scale_row(e, values(e), top, show, below(e) if below else "",
-                                    "none, local" if e["section"] and not below and show is dollars else None)
-                    for e in entries) + "</div>"
-            out += f'<h3>{esc(report.TASKS.get(task, (task,))[0])}</h3><div class="three scale3">{boxes}</div>'
-        rates = f.prices
-        paid = (f' {term("Prices", "account")} at the public API rates of {esc(rates["checked"])}; my subscription does '
-                f"not bill them. {esc(report.price_gap(f.scale))}") if rates else ""
+                    self._scale_row(e, v, top, show, below(e) if below else "", report.cut_note(e) if below else None)
+                    for e, v in lines) + "</div>"
+            # All open: without JavaScript nothing is hidden. On a narrow screen site.js keeps the first one only.
+            out += (f'<details class="fold task" open><summary><h3>{esc(report.TASKS.get(task, (task,))[0])}</h3></summary>'
+                    f'<div class="three scale3">{boxes}</div></details>')
         return (
             '<section class="sec" id="claude"><div class="head"><div><h2>Claude, for scale</h2><p>Claude Code for them, '
             'pi for my local models: not the same program, so this is not a ranking.</p></div></div>'
-            f'{out}<p class="note">A {term("token", "token")} is not the same size from one model to another.{paid} '
-            f'<a href="{BLOB}RESULTS.md#claude">The same figures as text</a></p></section>')
+            f'<div>{out}</div><p class="note">A {term("token", "token")} is not the same size from one model to another. '
+            f'{term("Tokens read", "tokens-read")} count the whole conversation again at each round trip, cache included. '
+            f'<a href="{BLOB}RESULTS.md#claude">The same figures as text, with the part of the cache</a></p></section>')
 
     def compare(self):
         return (f'<main class="wrap"><h1>Compare</h1>{self._speed()}{self._tasks()}{self._memory()}{self._claude()}'

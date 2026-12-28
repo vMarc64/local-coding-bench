@@ -72,11 +72,11 @@ class Figures:
         # My ranking and the page of a model are made with pi: another agent only appears in "What I tested".
         mine = [c for c in campaigns if c.get("older") or c.get("planned") or agent(c) in (None, "pi")]
         self.main, self.lone, self.planned = report.organize(mine, self.ranking)
-        self.prices = read_json(root / "prices.json") or {}
-        self.scale = report.scale_rows(self.main, [c for c in self.done if report.with_account(c)], self.prices)
+        self.scale = report.scale_rows(self.main, [c for c in self.done if report.with_account(c)])
         self.tasks = report.in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned")
                                      for r in c["tasks"])
-        self.last = max((c.get("updated") or c["started"])[:16] for c in self.done)
+        # The home page is about my local models: a session of Claude is not their last measurement.
+        self.last = max((c.get("updated") or c["started"])[:16] for c in self.done if not report.with_account(c))
         known = [c["hardware"] for c in self.done if not c.get("machine")
                  and gigabytes(c["hardware"].get("gpu")) and gigabytes(c["hardware"].get("ram"))]
         self.hardware = known[-1]  # my usual PC
@@ -208,7 +208,9 @@ class Figures:
                                    rounded(p["read"]), rounded(p["wait"], 1)]
             tasks = {}
             for name in dict.fromkeys(r["task"] for r in c["tasks"]):
-                rows = [r for r in c["tasks"] if r["task"] == name]
+                rows = [r for r in c["tasks"] if r["task"] == name and not report.cut(r)]
+                if not rows:
+                    continue
                 times = [r["seconds"] for r in rows if r.get("seconds")]
                 tasks[task_name(name)] = [sum(bool(r["success"]) for r in rows), len(rows)] + (
                     [round(median(times), 1), round(min(times), 1), round(max(times), 1)] if times else [])

@@ -83,8 +83,9 @@ python bench.py run --label sonnet-account --agent claude-code --account --model
 
 The first command plays one run of each task, the second the runs still missing (effort `high`, `--budget-usd` 3 per
 run). The bench stops for good once its runs have used 2 points of my week in all (`work/quota.json`; delete it to
-start a new budget). The results keep the share each run used, never where my week stands. The report computes prices
-from the tokens with the public rates in `prices.json`. Windows and Linux only.
+start a new budget). The results keep the share each run used, never where my week stands. The pages show tokens,
+never prices: those stay in `results/`, and the public rates in `prices.json`. A run the budget cut is shown as such and
+not counted as a failure. Windows and Linux only.
 
 What differs from a run against my own server:
 

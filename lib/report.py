@@ -164,6 +164,7 @@ def load(folder):
             c.setdefault(key, {})
         if with_account(c):  # the model is not on this PC: the memory read during its runs is that of something else
             c["memory"], c["tasks"] = [], [{k: v for k, v in r.items() if k != "memory"} for r in c["tasks"]]
+            c["harness"]["settings"].pop("budget_per_run_usd", None)  # my guard, in dollars: the pages show tokens
         found.append(c)
     return sorted(found, key=lambda c: (c.get("started", ""), c["model"].get("quantization") or "",
                                         c["settings"].get("context") or 0, c["label"]))
@@ -380,6 +381,11 @@ def task_name(name):
     if name == "private-tickets":
         return "private coding tickets"
     return link(*TASKS[name]) if name in TASKS else name
+
+
+def cut(run):
+    """Stopped by the limit I set on a run of Claude, before the end: neither solved nor failed."""
+    return not run["success"] and (run.get("flag") or "").startswith("cut by")
 
 
 def solved(rows):
@@ -622,60 +628,56 @@ def agent_tables(mine, others, columns):
 
 # ---- Claude models, beside mine
 
-def public_price(run, rates):
-    """What one run would cost at the public API rates of prices.json, or None when they cannot tell."""
-    if not rates or run.get("max_context", 0) > rates.get("long_above", float("inf")):
-        return None
-    short = run.get("tokens_cache_written_5m", 0)
-    return sum((run.get(tokens_) or 0) * rates[rate] for tokens_, rate in (
-        ("tokens_in", "input"), ("tokens_cached", "cache_read"), ("tokens_out", "output"))) / 1e6 + (
-        (run.get("tokens_cache_written", 0) - short) * rates["cache_write_1h"] + short * rates["cache_write_5m"]) / 1e6
+def tokens_read(run, part=None):
+    """Tokens the model was given: new, from the cache, put in the cache, or all of them. None when not counted."""
+    parts = [run.get(k) for k in ("tokens_in", "tokens_cached", "tokens_cache_written")]
+    if part is not None:
+        return parts[part]
+    return None if None in parts[:2] else sum(parts[:2]) + (parts[2] or 0)
 
 
-def scale_rows(main, accounts, prices):
+def claude_order(name):
+    """Haiku, Sonnet, Opus, each from the oldest to the newest."""
+    families = ["Haiku", "Sonnet", "Opus"]
+    words = name.split()
+    return next((families.index(w) for w in words if w in families), len(families)), words[-1]
+
+
+def scale_rows(main, accounts):
     """[(task, entries)] for the tasks the Claude models played: their runs, then those of my current local models.
 
-    The same rows make the table of RESULTS.md and the charts of the site.
+    The same rows make the table of RESULTS.md and the charts of the site. An entry without a run on a task stays, not
+    measured, unless it has none on any of them. `cut` counts the runs my budget stopped: they say nothing of the model.
     """
-    rates, claude_runs = prices.get("models", {}), {}
+    claude_runs = {}
     for c in accounts:
-        claude_runs.setdefault((key(c), agent_name(c), c["harness"].get("version"), c["settings"].get("effort")),
-                               []).append(c)
+        claude_runs.setdefault((model(c), c["settings"].get("effort")), []).append(c)
     entries = []
-    for (who, agent, version, effort), group in claude_runs.items():
-        entries.append({"model": who[0], "engine": who[1], "agent": f"{agent} {version or ''}".strip(), "effort": effort,
-                        "sessions": group, "rates": rates.get(group[0]["model"].get("name")), "section": None})
+    for (who, effort), group in sorted(claude_runs.items(), key=lambda x: (claude_order(x[0][0]), str(x[0][1]))):
+        versions = ", ".join(dict.fromkeys(c["harness"].get("version") or "" for c in group))
+        entries.append({"model": who, "engine": None, "agent": f"{agent_name(group[0])} {versions}".strip(),
+                        "effort": effort, "sessions": group, "section": None})
     for s in main:
         for group in s.played()[:1]:
             entries.append({"model": model(s.first), "engine": engine(s.first), "agent": "pi",
                             "effort": group[0]["settings"].get("effort"), "sessions": group, "section": s})
+    names = in_order(r["task"] for c in accounts for r in c["tasks"])
+    entries = [e for e in entries if any(r["task"] in names for c in e["sessions"] for r in c["tasks"])]
     out = []
-    for task in in_order(r["task"] for c in accounts for r in c["tasks"]):
-        found = [{**e, "runs": [r for c in e["sessions"] for r in c["tasks"] if r["task"] == task]} for e in entries]
-        for e in found:
-            e["prices"] = [] if e["section"] else [public_price(r, e["rates"]) for r in e["runs"]]
-        out.append((task, [e for e in found if e["runs"]]))
+    for task in names:
+        found = []
+        for e in entries:
+            played = [r for c in e["sessions"] for r in c["tasks"] if r["task"] == task]
+            found.append({**e, "runs": [r for r in played if not cut(r)], "cut": sum(map(cut, played))})
+        out.append((task, found))
     return out
 
 
-def price_gap(rows):
-    """One sentence: how the price Claude Code gives compares with the public rates, over the same runs."""
-    told = {}
-    for _, entries in rows:
-        for e in entries:
-            for r, usd in zip(e["runs"], e["prices"]):
-                if usd and r.get("cost_usd") is not None:
-                    mine, theirs = told.get(e["model"], (0, 0))
-                    told[e["model"]] = (mine + usd, theirs + r["cost_usd"])
-    ratios = {}
-    for name, (mine, theirs) in told.items():
-        ratios.setdefault(number(theirs / mine, 1), []).append(name)
-    said = [("the same" if ratio == "1.0" else f"{ratio} times this one") + " for " + " and ".join(names)
-            for ratio, names in sorted(ratios.items())]
-    return f"Claude Code gives its own price: {', '.join(said)}." if said else ""
+def cut_note(e):
+    return f"{e['cut']} run{'s' if e['cut'] > 1 else ''} cut by the budget" if e["cut"] else ""
 
 
-def account_tables(rows, prices):
+def account_tables(rows):
     """Task by task: the Claude models, then my current local models."""
     if not rows:
         return []
@@ -683,18 +685,16 @@ def account_tables(rows, prices):
     for task, entries in rows:
         for e in entries:
             local, runs_ = e["section"] is not None, e["runs"]
-            body.append([task_name(task), e["model"], f"{e['engine']}, {e['agent']}", value(e["effort"]),
-                         f"**{solved(runs_)}**", durations([r["seconds"] for r in runs_]),
-                         spread([r.get("tokens_out") for r in runs_]),
-                         speed([r.get("write_tps" if local else "stream_write_tps") for r in runs_]),
-                         "none: local" if local else spread(e["prices"], lambda v: number(v, 3))])
+            result = ", ".join(x for x in (f"**{solved(runs_)}**" if runs_ else "", cut_note(e)) if x)
+            body.append([task_name(task), e["model"], f"{e['engine']}, {e['agent']}" if local else e["agent"],
+                         value(e["effort"]), result or not_measured(), durations([r["seconds"] for r in runs_]),
+                         *[spread(x) or not_measured() for x in (
+                             [r.get("tokens_out") for r in runs_], [tokens_read(r) for r in runs_],
+                             *[[tokens_read(r, part) for r in runs_] for part in range(3)])],
+                         speed([r.get("write_tps" if local else "stream_write_tps") for r in runs_])])
             if not local:
                 sessions.update((c["id"], f"[{e['model']}](CAMPAIGNS.md#{c['id']})") for c in e["sessions"])
-    after = ["Every run, with the tests passed, the tokens read and the cache: " + ", ".join(sessions.values()) + "."]
-    if prices:
-        sources = ", ".join(link(x["name"], x["url"]) for x in prices["models"].values())
-        after.append(f"Prices are computed from the tokens at the public API rates of {prices['checked']} ({sources}); "
-                     f"my subscription does not bill them. {price_gap(rows)}".strip())
+    body = [[not_measured() if x is None else x for x in r] for r in body]
     return [heading(2, "Claude, for scale", "claude"),
             "Claude does the same tasks, with the same time limit and the same check, through Claude Code with my "
             "subscription. My local models go through pi: not the same program, so this gives a scale, not a ranking. "
@@ -702,8 +702,9 @@ def account_tables(rows, prices):
             "network included; the local one comes from the server's log: they are not measured alike.",
             filled(["Task", "Model", "Engine, " + guide("agent", "agent"), guide("Effort", "effort"),
                     guide("Solved", "solved"), guide("Time", "median"), guide("Tokens written", "token"),
-                    guide("Writing (tok/s)", "as-received"), guide("Price (USD)", "account")], body),
-            *after]
+                    guide("Tokens read, in all", "tokens-read"), "of which new", "from the cache", "put in the cache",
+                    guide("Writing (tok/s)", "as-received")], body),
+            "Every run, with the tests passed: " + ", ".join(sessions.values()) + "."]
 
 
 # ---- the summary
@@ -836,6 +837,8 @@ SETUP = {
 
 def why(run):
     """Why a run failed or stopped; empty when it solved the task."""
+    if cut(run):
+        return f"{run['flag']}, not counted"
     reasons = [run["mark"]] if run.get("mark") else [run["flag"]] if run.get("flag") else []
     if run.get("exit") == "timeout" and not run.get("mark"):
         reasons.append("time limit")
@@ -904,8 +907,6 @@ def campaign(c):
             ("tool_seconds", "Commands time", "time"),
             ("model_seconds", "Time in the model", "time"), ("first_token_s", "Wait before the first word", "time"),
             ("stream_write_tps", "Writing as received (tok/s)", 1),
-            ("public_usd", "Price at public rates (USD)", 3), ("cost_usd", "Price given by Claude Code (USD)", 3),
-            ("week_share", "Share of my week used", 2),
             ("first_input_tokens", "First message", 0), ("tokens_cache_written", "Tokens put in cache", 0),
             ("max_context", "Longest conversation", 0),
             ("turns", "Round trips", 0), ("tool_calls", "Tool calls", 0), ("refused_calls", "Calls refused", 0)])
@@ -922,14 +923,14 @@ def campaign(c):
 
 # ---- writing the two pages
 
-def pages(campaigns, ranking, prices=None):
+def pages(campaigns, ranking):
     mine = [c for c in campaigns if not other_agent(c)]
     main, lone, planned = organize(mine, ranking)
     done = [c for c in campaigns if not c.get("planned")]
     columns = in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned") for r in c["tasks"])
     others = [c for c in campaigns if other_agent(c)]
     compared = agent_tables(mine, [c for c in others if not with_account(c)], columns)
-    scale = account_tables(scale_rows(main, [c for c in others if with_account(c)], prices or {}), prices)
+    scale = account_tables(scale_rows(main, [c for c in others if with_account(c)]))
     last = max((c.get("updated") or c["started"])[:16] for c in done)
     generated = "Generated by `python bench.py report` from `results/`: do not edit."
     last = "Last measurement: " + when({"started": last}) + ". "
@@ -945,10 +946,6 @@ def pages(campaigns, ranking, prices=None):
     results += [heading(2, "More", "more"),
                 "- [How to read these figures](HOW_TO_READ.md)\n- [What I conclude from them](ANALYSIS.md)\n"
                 "- [Every session, every run](CAMPAIGNS.md)"]
-    for c in done:
-        if with_account(c):
-            rates = (prices or {}).get("models", {}).get(c["model"].get("name"))
-            c["tasks"] = [{**r, "public_usd": public_price(r, rates)} for r in c["tasks"]]
     details = ["# Every session, every run", last + generated + " Oldest first. Back to the [results](RESULTS.md).",
                *[campaign(c) for c in done]]
     return "\n\n".join(results) + "\n", "\n\n".join(details) + "\n"
@@ -962,8 +959,6 @@ def write(root, out=None):
     entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
     ranking = {(x["model"], x["engine"]): x for x in sorted(entries, key=lambda x: x.get("rank") or len(entries) + 1)}
     out = out or root
-    path = root / "prices.json"
-    prices = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns, ranking, prices)):
+    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns, ranking)):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
     return len(campaigns)

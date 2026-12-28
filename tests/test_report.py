@@ -36,8 +36,7 @@ class Report(unittest.TestCase):
         (self.root / "results").mkdir()
         for f in (ROOT / "results").glob("*.json"):
             shutil.copy(f, self.root / "results")
-        for name in ("ranking.json", "prices.json"):
-            shutil.copy(ROOT / name, self.root)
+        shutil.copy(ROOT / "ranking.json", self.root)
         for name in ("HOW_TO_READ.md", "ANALYSIS.md", "README.md"):
             (self.root / name).write_text("by hand", encoding="utf-8")
 
@@ -153,16 +152,16 @@ class Report(unittest.TestCase):
         self.assertEqual([l for l in added if l], ["The same tasks done by Claude models: [for scale](#claude)."])
         self.assertNotIn('id="agents"', results)
         rows = [l.split(" | ") for l in scale.splitlines() if l.startswith("| [mini-bug]")]
-        self.assertEqual(rows[0][1:4], ["Claude Sonnet 5.6", "Anthropic API, Claude Code 2.1.352", "high"])
+        self.assertEqual(rows[0][1:4], ["Claude Sonnet 5.6", "Claude Code 2.1.352", "high"])
         self.assertIn(["Muse Glimmer 1.5 30B", "Citri, pi", "high"], [r[1:4] for r in rows[1:]])
         self.assertIn(["Muse Glimmer 1.5 30B", "llama.cpp, pi", "high"], [r[1:4] for r in rows[1:]])
         self.assertEqual({r[2].split(", ")[1] for r in rows[1:]}, {"pi"})
         self.assertNotIn("| - |", scale.split("## ")[1])
-        # 0.2 read, 0.1 from cache, 0.4 put in cache for an hour, 1.0 written: not the figure Claude Code gives.
-        self.assertIn("| 181 | 1.700 |", scale)
-        self.assertIn("Claude Code gives its own price: 2.0 times this one for Claude Sonnet 5.6.", scale)
-        self.assertIn("| 1.700 | 3.400 |", details)
-        self.assertIn("| none: local |", scale)
+        # Written, read in all, new, from the cache, put in the cache: the last one is not counted by my servers.
+        self.assertIn("| 100,000 | 1,200,000 | 100,000 | 1,000,000 | 100,000 | 181 |", scale)
+        self.assertEqual({r[10] for r in rows[1:]}, {"not measured"})
+        for page in (results, details):  # the results keep the prices, the pages do not show them
+            self.assertNotRegex(page, r"(?i)\busd\b|_usd|\bprice|\$\d|my week")
         self.assertIn("effort high · Claude Code</summary>", details)
         how = (ROOT / "HOW_TO_READ.md").read_text(encoding="utf-8")
         for anchor in re.findall(r"HOW_TO_READ\.md#([\w-]+)", scale):
