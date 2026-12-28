@@ -125,7 +125,9 @@ Each measurement sends the request of the speed test with the context filled (`-
 | DFlash, depth 3 | 196,608 | 184,704 | Dec 27, 15:17 | 1 | 48.2 | 445 | 18.1 | 1.05 |
 | DFlash, depth 3 | 196,608 | 184,704 | Dec 28, 00:52 | 3 | 20.2 (19.4-20.4) | 462 | 17.3 | 1.86 |
 | DFlash, depth 3 | 131,072 | 59,915 | Dec 27, 15:38 | 1 | 56.1 | 661 | 17.6 | 0.99 |
+| DFlash, depth 3 | 131,072 | 59,915 | Dec 28, 01:35 | 3 | 63.5 (60.1-64.7) | 664 | 17.6 | 0.99 |
 | DFlash, depth 3 | 131,072 | 125,107 | Dec 27, 15:38 | 1 | 51.8 | 540 | 17.6 | 0.99 |
+| DFlash, depth 3 | 131,072 | 125,107 | Dec 28, 01:35 | 3 | 53.1 (51.0-54.6) | 544 | 17.6 | 0.99 |
 | DFlash, depth 3 | 229,376 | load only | Dec 27 | - | - | - | 17.6 | 1.45 |
 | DFlash, depth 3 | 163,840 | load only | Dec 27 | - | - | - | 17.6 | 0.98 |
 
