@@ -14,9 +14,11 @@ muse-glimmer-30b-q4_k | Muse Glimmer 1.5 30B (Q4_K) on llama.cpp | none
 
 **What we take from it**
 
-- WHAT_WE_TAKE
+- `mini-bug` and `openjarvis` are solved at every run by all three setups. None solves `tb3`: the best single run passes 34 of its 36 hidden tests (Muse on llama.cpp), the medians are 27 to 29.
+- Muse on Citri and Qwen write about three times faster than Muse on llama.cpp with 60K of context, and finish a task 2 to 5 times sooner. On this sample the quality is the same.
+- A 20 GB card leaves little margin. The DFlash draft of Muse fits a 192K window only by a few hundred MB; Qwen with its MTP draft stays nearly on the card at 128K.
 
-**Limits**: 3 to 7 runs per task, one machine, and each setup runs with its own best known settings, so window and draft model differ. Read a difference of a few hidden tests or a few seconds as noise.
+**Limits**: 3 to 7 runs per task, one machine, and each setup runs with its own best known settings, so window and draft model differ. Read a difference of a few hidden tests or a few seconds as noise. For Muse on llama.cpp, the thinking budget set on the server (8,192 tokens) did not hold: one answer wrote 17,600 tokens.
 
 ## Why a dense model keeps up with a mixture-of-experts model here
 
@@ -26,17 +28,31 @@ Read from the headers of the model files: Qwen4 35B-A3B holds **256 experts and 
 |---|---|
 | Qwen on llama.cpp, no draft | about 100 (90 with a 256K window) |
 | Muse on llama.cpp, no draft | 37 |
-| Muse on llama.cpp, DFlash draft, 192K window | 60 |
+| Muse on llama.cpp, DFlash draft, 192K window, when it fits on the card | 60 |
 | Muse on Citri, DFlash draft | 107 |
-| Qwen on llama.cpp, MTP draft | 111 |
+| Qwen on llama.cpp, MTP draft | 96 |
 
 - **Measured**: on the same engine without a draft, the expert model is far ahead, as the architectures suggest: it does much less arithmetic per token.
+- **Measured**: on this speed test, the MTP draft of Qwen does not make it write faster with 20K or 60K of context (103 against 106, 96 against 100); it helps a little at 2K (115 against 106).
 - **Measured**: Muse on Citri writes about as fast as Qwen with its draft. The DFlash draft alone takes Muse from 37 to 60 on llama.cpp; going from 60 to 107 needs the other engine.
 - **Assumed, not verified by us**: Citri's gain comes from GPU kernels written for this one model and card (that is what its author describes). Citri also keeps the conversation cache in 4 bits, where we run llama.cpp with 8 bits, which may count too.
 
 ## Doubtful measurements, replayed or not
 
-DOUBTFUL
+Figures that looked wrong, or rested on a single run, were measured again the same night (three runs, nothing else running).
+
+| Figure | Before | Measured again | Why |
+|---|---|---|---|
+| Qwen reading with 60K of context, bench campaign | 610 tok/s | 2,008 tok/s | probably a memory cap of our test harness (not proven) |
+| Qwen `tb3` runs 2 and 5, on a slowed server | 668 s and 867 s | kept and marked; two more runs: 581 s (24/36) and 216 s (25/36) | part of the server memory had moved to shared memory |
+| Muse on llama.cpp, 256K: 1.9 GiB spilled in one table, 1.06 in another | two counters | not measured again | one counted the whole card, the other the server alone; only the server is counted now |
+| Muse, no draft, writing at 60K / 120K / 180K (one run) | 37.4 / 35.8 / 34.4 | 37.4 / 36.0 / 34.4 | confirmed |
+| Muse, DFlash, 128K window, at 60K / 120K (one run) | 56.1 / 51.8 | 63.5 / 53.1 | confirmed |
+| Muse, DFlash, 192K window, at 120K / 180K (one run) | 50.5 / 48.2 | 21.7 / 20.2 | the desktop used 0.2 GiB more of the card at night and the setting spilled: it is at the limit |
+| Muse, DFlash, 256K window, at 60K / 120K (one run) | writes 21.8 / 21.6, reads 654 / 540 | writes 20.4 / 18.9, reads 157 / 147 | a spilled setting; reading varies a lot |
+| Qwen, windows and draft depths (one run each) | see its table below | see its table below | writing 5 to 30% lower at night, reading about twice as fast with MTP |
+
+At night the card held 1.34 GiB at rest instead of 1.1 to 1.2 in the afternoon, and from about 1 a.m. some 15 GiB of RAM stayed in use by no visible program. Settings close to the limit of the card feel it; the others gave the same figures.
 
 ## Citri, the engine written for Muse
 

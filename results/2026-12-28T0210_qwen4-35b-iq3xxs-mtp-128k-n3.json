@@ -1,0 +1,238 @@
+{
+  "label": "qwen4-35b-iq3xxs-mtp-128k-n3",
+  "file": "2026-12-28T0210_qwen4-35b-iq3xxs-mtp-128k-n3.json",
+  "started": "2026-12-28T02:10:21",
+  "speed": [
+    {
+      "size": "2K",
+      "run": 1,
+      "started": "2026-12-28T02:10:22",
+      "prompt_tokens": 1979,
+      "completion_tokens": 1024,
+      "seconds": 12.42,
+      "read_tps": 1634.4,
+      "write_tps": 91.3,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.3,
+        "vram_gib": 18.49,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.35,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.27
+      }
+    },
+    {
+      "size": "2K",
+      "run": 2,
+      "started": "2026-12-28T02:10:34",
+      "prompt_tokens": 1979,
+      "completion_tokens": 1024,
+      "seconds": 11.0,
+      "read_tps": 2126.6,
+      "write_tps": 101.9,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.37,
+        "vram_gib": 18.49,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.35,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.31
+      }
+    },
+    {
+      "size": "2K",
+      "run": 3,
+      "started": "2026-12-28T02:10:45",
+      "prompt_tokens": 1979,
+      "completion_tokens": 1024,
+      "seconds": 10.81,
+      "read_tps": 2120.4,
+      "write_tps": 103.7,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.4,
+        "vram_gib": 18.49,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.35,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.37
+      }
+    },
+    {
+      "size": "20K",
+      "run": 1,
+      "started": "2026-12-28T02:10:56",
+      "prompt_tokens": 22223,
+      "completion_tokens": 1024,
+      "seconds": 20.33,
+      "read_tps": 2150.5,
+      "write_tps": 102.4,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.86,
+        "vram_gib": 18.56,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.42,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.82
+      }
+    },
+    {
+      "size": "20K",
+      "run": 2,
+      "started": "2026-12-28T02:11:16",
+      "prompt_tokens": 22223,
+      "completion_tokens": 1024,
+      "seconds": 21.44,
+      "read_tps": 2235.2,
+      "write_tps": 89.1,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.91,
+        "vram_gib": 18.56,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.42,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.87
+      }
+    },
+    {
+      "size": "20K",
+      "run": 3,
+      "started": "2026-12-28T02:11:38",
+      "prompt_tokens": 22223,
+      "completion_tokens": 1024,
+      "seconds": 19.28,
+      "read_tps": 2230.0,
+      "write_tps": 110.1,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 33.94,
+        "vram_gib": 18.56,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.42,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 2.92
+      }
+    },
+    {
+      "size": "60K",
+      "run": 1,
+      "started": "2026-12-28T02:11:57",
+      "prompt_tokens": 65749,
+      "completion_tokens": 1024,
+      "seconds": 46.28,
+      "read_tps": 1916.2,
+      "write_tps": 85.8,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 34.54,
+        "vram_gib": 18.68,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.55,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 3.51
+      }
+    },
+    {
+      "size": "60K",
+      "run": 2,
+      "started": "2026-12-28T02:12:43",
+      "prompt_tokens": 65749,
+      "completion_tokens": 1024,
+      "seconds": 43.5,
+      "read_tps": 2002.2,
+      "write_tps": 96.4,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 34.56,
+        "vram_gib": 18.68,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.55,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 3.55
+      }
+    },
+    {
+      "size": "60K",
+      "run": 3,
+      "started": "2026-12-28T02:13:27",
+      "prompt_tokens": 65749,
+      "completion_tokens": 1024,
+      "seconds": 43.06,
+      "read_tps": 2003.2,
+      "write_tps": 100.5,
+      "timing": "server",
+      "memory": {
+        "ram_used_gib": 34.6,
+        "vram_gib": 18.68,
+        "gpu_shared_gib": 2.24,
+        "server_vram_gib": 17.55,
+        "server_gpu_shared_gib": 1.46,
+        "server_ram_gib": 3.58
+      }
+    }
+  ],
+  "tasks": [],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --spec-type draft-mtp --spec-draft-n-max 3"
+  },
+  "model": {
+    "name": "qwen4-35b-iq3xxs",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "size": 17214963808,
+        "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+      },
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+        "size": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "quantization": "UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 131072,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "seed": 291219,
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 999, -ot per_layer_token_embd=CPU",
+    "draft": "--spec-type draft-mtp --spec-draft-n-max 3",
+    "effort": "high",
+    "reasoning_budget": "4096"
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0",
+    "settings": {
+      "thinking": "high",
+      "thinking_format": "qwen-chat-template",
+      "compaction": "on, 4096 tokens reserved",
+      "extensions": "the bench guard only"
+    }
+  },
+  "bench": {
+    "commit": "6410b0f57370"
+  },
+  "updated": "2026-12-28T02:14:10",
+  "finished": true
+}

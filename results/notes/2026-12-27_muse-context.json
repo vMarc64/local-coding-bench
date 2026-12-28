@@ -6,9 +6,10 @@
  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
  "text": [
   "Our own coding-agent conversations are long (median about 60K tokens of context, maximum about 191K), so a setting is only worth something with a large window, measured with that window filled.",
-  "Without a draft model, this model holds a 256K window on the card. Its DFlash draft model makes it write much faster but needs about 1 GiB more: with both at 256K, part of the server's memory moves into shared (system) memory and writing becomes **slower than without any draft**. 224K still spills (checked at load). The largest window tested which keeps the draft without spilling is 192K. About 1 GiB of shared memory is normal for this server (it is there without the draft too); more than that is spill.",
+  "Without a draft model, this model holds a 256K window on the card, and the night replay gave the same figures as the first run. Its DFlash draft model makes it write much faster but needs about 1 GiB more: with both at 256K, part of the server's memory moves into shared (system) memory and writing becomes **slower than without any draft**; reading then varies a lot from one day part to the next. 224K still spills (checked at load).",
+  "**192K keeps the draft, but with very little margin.** In the afternoon it stayed on the card and wrote 2 tokens out of 3 faster than without draft. At night, with the desktop using 1.34 GiB of the card instead of 1.1 to 1.2, the same setting spilled and wrote slower than without any draft. About 1 GiB of shared memory is normal for this server (it is there without the draft too); more than that is spill.",
   "A 24 GB card such as the RX 7900 XTX has 4 GB more, so by calculation the draft and a 256K window would both fit there. We do not have one: this is **not** a measurement.",
-  "Each measurement sends the request of the speed test with the context filled (`--speed-sizes 60K,120K,180K`), read from scratch, and 1,024 tokens written. Settings first compared with a 64K window are kept below as campaigns of their own: a 64K window is too short for our agent conversations."
+  "Each measurement sends the request of the speed test with the context filled (`--speed-sizes 60K,120K,180K`), read from scratch, and 1,024 tokens written. Each series is a line of its own, a replay does not erase the first one. Settings first compared with a 64K window are kept below as campaigns of their own: a 64K window is too short for our agent conversations."
  ],
  "tables": [
   {
@@ -16,6 +17,7 @@
     "Draft model",
     "Context window (tokens)",
     "Context filled (tokens)",
+    "Measured",
     "Runs",
     "Write tok/s",
     "Read tok/s",
@@ -27,6 +29,7 @@
      "none",
      "262,144",
      "59,915",
+     "Dec 27, 15:25",
      1,
      "37.4",
      "649",
@@ -36,7 +39,19 @@
     [
      "none",
      "262,144",
+     "59,915",
+     "Dec 27, 23:05",
+     3,
+     "37.4 (37.2-37.4)",
+     "676",
+     "16.3",
+     "1.06"
+    ],
+    [
+     "none",
+     "262,144",
      "125,107",
+     "Dec 27, 15:25",
      1,
      "35.8",
      "538",
@@ -46,7 +61,19 @@
     [
      "none",
      "262,144",
+     "125,107",
+     "Dec 27, 23:05",
+     3,
+     "36.0 (35.7-36.0)",
+     "553",
+     "16.4",
+     "1.06"
+    ],
+    [
+     "none",
+     "262,144",
      "184,704",
+     "Dec 27, 15:25",
      1,
      "34.4",
      "470",
@@ -54,9 +81,21 @@
      "1.06"
     ],
     [
+     "none",
+     "262,144",
+     "184,704",
+     "Dec 27, 23:05",
+     3,
+     "34.4 (34.1-34.7)",
+     "473",
+     "16.4",
+     "1.06"
+    ],
+    [
      "DFlash, depth 3",
      "262,144",
      "59,915",
+     "Dec 27, 15:45",
      1,
      "21.8",
      "654",
@@ -66,7 +105,19 @@
     [
      "DFlash, depth 3",
      "262,144",
+     "59,915",
+     "Dec 27, 23:45",
+     3,
+     "20.4 (18.8-21.6)",
+     "157",
+     "17.2",
+     "2.38"
+    ],
+    [
+     "DFlash, depth 3",
+     "262,144",
      "125,107",
+     "Dec 27, 15:45",
      1,
      "21.6",
      "540",
@@ -75,8 +126,20 @@
     ],
     [
      "DFlash, depth 3",
+     "262,144",
+     "125,107",
+     "Dec 27, 23:45",
+     3,
+     "18.9 (18.7-19.4)",
+     "147",
+     "17.3",
+     "2.38"
+    ],
+    [
+     "DFlash, depth 3",
      "196,608",
      "59,915",
+     "Dec 27, 15:07",
      3,
      "60.0 (55.9-62.1)",
      "655",
@@ -87,6 +150,7 @@
      "DFlash, depth 3",
      "196,608",
      "125,107",
+     "Dec 27, 15:07",
      1,
      "50.5",
      "519",
@@ -96,7 +160,19 @@
     [
      "DFlash, depth 3",
      "196,608",
+     "125,107",
+     "Dec 28, 00:52",
+     3,
+     "21.7 (21.3-22.4)",
+     "539",
+     "17.2",
+     "1.86"
+    ],
+    [
+     "DFlash, depth 3",
+     "196,608",
      "184,704",
+     "Dec 27, 15:17",
      1,
      "48.2",
      "445",
@@ -105,8 +181,20 @@
     ],
     [
      "DFlash, depth 3",
+     "196,608",
+     "184,704",
+     "Dec 28, 00:52",
+     3,
+     "20.2 (19.4-20.4)",
+     "462",
+     "17.3",
+     "1.86"
+    ],
+    [
+     "DFlash, depth 3",
      "131,072",
      "59,915",
+     "Dec 27, 15:38",
      1,
      "56.1",
      "661",
@@ -117,6 +205,7 @@
      "DFlash, depth 3",
      "131,072",
      "125,107",
+     "Dec 27, 15:38",
      1,
      "51.8",
      "540",
@@ -127,6 +216,7 @@
      "DFlash, depth 3",
      "229,376",
      "load only",
+     "Dec 27",
      "-",
      "-",
      "-",
@@ -137,6 +227,7 @@
      "DFlash, depth 3",
      "163,840",
      "load only",
+     "Dec 27",
      "-",
      "-",
      "-",

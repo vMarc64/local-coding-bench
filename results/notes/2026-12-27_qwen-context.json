@@ -6,98 +6,190 @@
  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
  "text": [
   "With its MTP draft, the largest window tested which stays on the card is **128K**, and it is also where this model writes fastest with 60K of context: the bench plays it there, with MTP depth 2 and the per-layer embedding table read on demand. 192K and 256K work too, but spill into system memory and write slower. Without the draft, 256K also spills; it writes slower at small context and reads faster.",
-  "About 0.3 GiB of shared GPU memory is normal here; more is spill. One run per line, with the request of the speed test (2K, 20K, 60K of context), each setting kept as a campaign of its own below. A 24 GB card would have more room: we have not measured one."
+  "About 0.3 GiB of shared GPU memory is normal here; more is spill. Request of the speed test (2K, 20K, 60K of context). The afternoon lines are one run each, the night lines the median of three, and two things differ between them. At night, reading is about twice as fast with MTP: the afternoon runs were made under a memory cap of our own test harness, the likely cause. Writing is 5 to 30% slower: the desktop then used 0.2 GiB more of the card, and the server spilled about 1 GiB more. A 24 GB card would have more room: we have not measured one."
  ],
  "tables": [
   {
    "columns": [
     "Draft / load",
     "Context window (tokens)",
+    "Measured",
+    "Runs",
     "Server GPU memory (GiB)",
     "Server GPU shared memory (GiB)",
     "Write tok/s at 2K",
     "at 20K",
     "at 60K",
-    "Read tok/s at 60K",
-    "Result"
+    "Read tok/s at 60K"
    ],
    "rows": [
     [
      "MTP, depth 2, `--load-mode mmap --lazy-mode on`",
      "262,144",
+     "Dec 27, 17:22",
+     1,
      "18.11",
      "2.32",
      "120",
      "99",
      "86",
-     "1,213",
-     "works, with memory spilled"
+     "1,213"
+    ],
+    [
+     "MTP, depth 2, `--load-mode mmap --lazy-mode on`",
+     "262,144",
+     "Dec 28, 01:56",
+     3,
+     "17.68",
+     "2.75",
+     "103",
+     "91",
+     "89",
+     "1,376"
     ],
     [
      "MTP, depth 2",
      "196,608",
+     "Dec 27, 17:20",
+     1,
      "18.27",
      "1.34",
      "137",
      "111",
      "92",
-     "756",
-     "works, with memory spilled"
+     "756"
+    ],
+    [
+     "MTP, depth 2",
+     "196,608",
+     "Dec 28, 02:01",
+     3,
+     "17.27",
+     "2.34",
+     "117",
+     "97",
+     "92",
+     "1,904"
     ],
     [
      "MTP, depth 2",
      "131,072",
+     "Dec 27, 16:57",
+     1,
      "18.2",
      "0.33",
      "145",
      "120",
      "101",
-     "1,037",
-     "works"
+     "1,037"
     ],
     [
-     "MTP, depth 2, `--load-mode mmap --lazy-mode on` (bench setting)",
+     "MTP, depth 2",
      "131,072",
+     "Dec 28, 01:30",
+     3,
+     "17.2",
+     "1.32",
+     "112",
+     "99",
+     "93",
+     "1,979"
+    ],
+    [
+     "MTP, depth 2, `--load-mode mmap --lazy-mode on`",
+     "131,072",
+     "Dec 27, 17:08",
+     1,
      "18.2",
      "0.06",
      "147",
      "123",
      "102",
-     "1,072",
-     "works"
+     "1,072"
+    ],
+    [
+     "MTP, depth 2, `--load-mode mmap --lazy-mode on` (bench setting)",
+     "131,072",
+     "Dec 27, 22:45",
+     3,
+     "17.2",
+     "1.06",
+     "115",
+     "103",
+     "96",
+     "2,008"
     ],
     [
      "MTP, depth 1",
      "131,072",
+     "Dec 27, 17:04",
+     1,
      "18.2",
      "0.33",
      "115",
      "118",
      "96",
-     "1,035",
-     "works"
+     "1,035"
+    ],
+    [
+     "MTP, depth 1",
+     "131,072",
+     "Dec 28, 02:06",
+     3,
+     "17.2",
+     "1.32",
+     "100",
+     "94",
+     "84",
+     "2,000"
     ],
     [
      "MTP, depth 3",
      "131,072",
+     "Dec 27, 17:06",
+     1,
      "18.2",
      "0.33",
      "100",
      "115",
      "97",
-     "1,038",
-     "works"
+     "1,038"
+    ],
+    [
+     "MTP, depth 3",
+     "131,072",
+     "Dec 28, 02:10",
+     3,
+     "17.2",
+     "1.32",
+     "102",
+     "102",
+     "96",
+     "2,002"
     ],
     [
      "none",
      "262,144",
+     "Dec 27, 17:02",
+     1,
      "17.46",
      "2.08",
      "99",
      "95",
      "90",
-     "2,166",
-     "works, with memory spilled"
+     "2,166"
+    ],
+    [
+     "none",
+     "262,144",
+     "Dec 28, 02:14",
+     3,
+     "17.46",
+     "2.08",
+     "95",
+     "92",
+     "88",
+     "2,222"
     ]
    ]
   }
