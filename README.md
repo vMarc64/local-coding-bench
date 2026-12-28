@@ -51,7 +51,7 @@ Useful options:
 |---|---|
 | `--thinking-format qwen-chat-template` | switch thinking on for Qwen models |
 | `--server-log FILE` | llama.cpp log (`llama-server ... 2> server.log`): read and write speeds during the tasks |
-| `--server-pid N` | also record the server's own memory |
+| `--server-pid N` | record the server's own memory; the GPU memory columns need it (Windows only, `unknown` otherwise) |
 | `--meta FILE.json` | what the bench cannot find alone (see below) |
 | `--only speed` | or `tasks`, or task names |
 | `--context N`, `--model NAME`, `--api-key KEY` | when the server cannot be asked |
@@ -111,7 +111,7 @@ python bench.py run --label muse-glimmer-30b-q4_k --server-log server.log
 Files `UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-0000{1,2}-of-00002.gguf` (28.7 GB) from
 [unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), with its MTP head (speculative
 decoding, 2 tokens). The per-layer token embeddings stay on the CPU and are read on demand. With the draft, the window
-is **128K**: at 192K and 256K the server stops (see the note in [RESULTS.md](RESULTS.md)).
+is **128K**: 192K and 256K spill into system memory and write slower (see the note in [RESULTS.md](RESULTS.md)).
 
 ```sh
 llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off \
@@ -173,8 +173,8 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
 - **Read / write tok/s** come from the llama.cpp log (tasks) or response (speed test): tokens divided by time over
   all the requests of a run.
 - **Max context**: the largest prompt plus answer of a session.
-- **GPU spill**: system memory used by the GPU (Windows "shared GPU memory"), whole machine. A few hundred MB are
-  normal; growth with a model means it does not fit on the card.
+- **GPU spill**: system memory used by the GPU (Windows "shared GPU memory"), model server only. 0.3 to 1 GiB was
+  normal in our runs, depending on the model; more means it does not fit on the card.
 
 ## Limits
 
@@ -185,7 +185,7 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
 - Public tasks may be part of a model's training data.
 - A fixed seed does not make Vulkan runs identical.
 - The container images install the latest dependencies allowed by the projects when you build them.
-- GPU memory counts everything on the card, desktop included.
+- The GPU memory columns count the model server only, not what the desktop uses on the same card.
 
 ## Add your configuration
 
