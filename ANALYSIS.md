@@ -16,8 +16,9 @@ date it again. The words are explained in [HOW_TO_READ.md](HOW_TO_READ.md).
    on openjarvis, but not on the two other tasks.
 3. **Muse on llama.cpp**, when Citri does not work. The same model, much slower, but steady: the same figures in the
    afternoon and at night.
-4. **Nano**, then 5. **DeepSeek V4.1 Flash**. On paper they should be better than Muse, but at what price? What I have
-   is too slow or not finished, so both are to be tested again.
+4. **Nano**. On paper it should be better than Muse, but at what price? My tests are not finished: it is the next one to
+   be tested again.
+5. **DeepSeek V4.1 Flash**. Better than Muse on paper too, but too slow on this PC. Not planned for now.
 
 ## Muse
 
@@ -195,9 +196,10 @@ Tables: [Maya-M](RESULTS.md#nemochonk-nano-95b-maya-memory), [the two others](RE
 
 <a id="deepseek"></a>
 
-### DeepSeek V4.1 Flash: it works, far too slowly so far · 2026-12-28
+### DeepSeek V4.1 Flash: too slow on this PC, not planned for now · 2026-12-28
 
-On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. I cannot use it with those settings. To be tested again.
+On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. I cannot use it like that, and
+Nano comes first.
 
 Tables: [on Maya](RESULTS.md#deepseek-v4-1-flash-maya-older), [on llama.cpp](RESULTS.md#deepseek-v4-1-flash-llama-cpp-older).
 
