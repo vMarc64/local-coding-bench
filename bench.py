@@ -216,6 +216,12 @@ def command_run(args):
     print(f"done in {time.monotonic() - started:.0f} s: {RESULTS / data['file']}")
 
 
+def command_report(args):
+    from lib import website  # only here: nothing else needs the site
+    files = report.write(ROOT, args.out)
+    print(f"RESULTS.md, CAMPAIGNS.md and {website.write(ROOT, args.out)} pages of docs/ written from {files} files")
+
+
 def command_check(args):
     """Build every image, then run the hidden tests on the untouched projects: each task must fail."""
     work = Path(args.work).resolve()
@@ -260,10 +266,9 @@ def main():
     run.set_defaults(do=command_run)
     check = commands.add_parser("check", help="build the containers and check the tasks, without any model")
     check.set_defaults(do=command_check)
-    table = commands.add_parser("report", help="write RESULTS.md and CAMPAIGNS.md from results/")
+    table = commands.add_parser("report", help="write RESULTS.md, CAMPAIGNS.md and the site (docs/) from results/")
     table.add_argument("--out", type=Path, help="folder to write them in (default: here)")
-    table.set_defaults(do=lambda a: print(f"RESULTS.md and CAMPAIGNS.md written from "
-                                          f"{report.write(ROOT, a.out)} files"))
+    table.set_defaults(do=command_report)
     for p in (run, check):
         p.add_argument("--work", default=str(ROOT / "work"), help="downloads and trial folders")
     args = parser.parse_args()

@@ -1,0 +1,57 @@
+{
+ "_": "What the site says about each task, and English translations of my French prompts. 'of' is the start of the sha256 of the original: when the original changes, its translation is no longer shown.",
+ "tasks": {
+  "mini-bug": {
+   "asks": "Find why a small Python function returns a wrong due date in December, fix it with the smallest change, and add a test for it.",
+   "check": "After the run, my hidden tests are played on the model's copy, in a container. The model never saw them.",
+   "source": "Mine, under the MIT license: [the prompt](tasks/mini-bug/prompt.md) and [the starting project](https://github.com/vMarc64/local-coding-bench/tree/main/tasks/mini-bug/repo)."
+  },
+  "pc-swe-openjarvis-465": {
+   "asks": "Fix a real bug in OpenJarvis, a public Python project, from the report of a user: a command which lists the agents stops with an error.",
+   "link": [
+    "the text of [issue #297](https://github.com/open-jarvis/OpenJarvis/issues/297), as its author wrote it, in English",
+    "It is not copied here: the license of the code does not cover it."
+   ],
+   "changed": "The project is taken at the commit before the fix. I add [a short AGENTS.md](tasks/pc-swe-openjarvis-465/overlay/AGENTS.md) if it has none.",
+   "check": "After the run, the tests which came with the real fix are played on the model's copy, in a container. The model is told that hidden tests exist, not what they check.",
+   "source": "[Pull request #465](https://github.com/open-jarvis/OpenJarvis/pull/465) of OpenJarvis, Apache-2.0, picked by SWE-rebench (July 2026, CC BY 4.0). [My header](tasks/pc-swe-openjarvis-465/prompt_header.md)."
+  },
+  "tb3-bun-sourcemap-leak": {
+   "asks": "Repair the release of a small Bun and TypeScript app which leaks its sources.",
+   "link": [
+    "the [original instructions](https://github.com/harbor-framework/terminal-bench/blob/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak/instruction.md) of Terminal-Bench 3, in English, at the version I use",
+    "They are not copied here: their authors ask to keep them out of training data."
+   ],
+   "changed": "Two things are removed from the original instructions: its canary comment (a mark asking to keep the benchmark out of training data) and the sentence giving a time limit. My header is added before them, and [a short AGENTS.md](tasks/tb3-bun-sourcemap-leak/overlay/AGENTS.md) and a `.gitignore` are added to the project.",
+   "check": "After the run, the original verifier of Terminal-Bench 3, unchanged, checks the model's copy in a container.",
+   "source": "[Terminal-Bench 3, bun-sourcemap-leak](https://github.com/harbor-framework/terminal-bench/tree/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak), by Sherif Armanyous, Apache-2.0. [My header](tasks/tb3-bun-sourcemap-leak/prompt_header.md)."
+  }
+ },
+ "translations": [
+  {
+   "what": "mini-bug, prompt.md",
+   "of": "8adedd2205270175",
+   "en": "In `echeances.py`, `prochaine_echeance` sometimes returns a wrong date (in December, after the due day, the date returned is wrong). Find and fix the bug, with the smallest change possible, and add a test in `tests/test_echeances.py` which fails before the fix and passes after it. Run `python -m pytest -q tests`.\nWhen you are done, sum up in two lines."
+  },
+  {
+   "what": "openjarvis, prompt_header.md",
+   "of": "2c81c7c032c7a099",
+   "en": "You are working in the open source repository **OpenJarvis** (Python). A user opened the bug report below (issue #297, copied as it is, in English). Fix the problem in the code of the repository.\n\n- The dependencies of the project are installed in the Docker container whose name is in the environment variable `BANC_CONTENEUR`. Your working folder is mounted there on `/testbed`. To run the tests: `docker exec -w /testbed \"$BANC_CONTENEUR\" python -m pytest -q tests/cli`.\n- You may add or change tests. Hidden tests will then check your fix.\n- Do not install anything. No access to an AI model, to Ollama or to the network is needed.\n- When you are done, sum up in a few lines the cause of the bug and what you changed.\n\n---\n\n## Issue #297 : jarvis agents list Traceback"
+  },
+  {
+   "what": "tb3, prompt_header.md",
+   "of": "e831bfeba632bcf5",
+   "en": "This task comes from the public benchmark Terminal-Bench 3. The original instructions, in English, are copied below without any change except one sentence: the time limit was removed.\n\nYour working folder is the app itself. It is mounted on `/app` in the Docker container whose name is in the environment variable `BANC_CONTENEUR`. You can change the files directly in your folder, but to run Bun you must go through the container, for example `docker exec \"$BANC_CONTENEUR\" bun run release` or `docker exec \"$BANC_CONTENEUR\" bun dist/client-entry.js`. Bun is not installed on the machine. Do not install anything in the container and do not restart the container. In the instructions below, `/app` means your working folder.\n\nWhen you are done, sum up in a few lines what you changed and why.\n\n---"
+  },
+  {
+   "what": "end of the mini-bug prompt",
+   "of": "6a129ed741602293",
+   "en": "Work only in this copy. The driver runs the tests after your changes: at the end, give the tests that you suggest, and tell them apart from those which were really run. Do not open any service, browser or account. Use the file tools of the harness. Finish with a short report in French."
+  },
+  {
+   "what": "end of the openjarvis and tb3 prompts",
+   "of": "7cb23b81687845fd",
+   "en": "Do not open any browser or account. Use the file tools of the harness to read and change the repository, and the only docker exec command allowed to run the code. Finish with a short report in French."
+  }
+ ]
+}

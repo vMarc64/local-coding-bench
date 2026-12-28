@@ -1,0 +1,248 @@
+"""The site of docs/ comes from the same files as RESULTS.md, invents nothing and loads nothing from elsewhere.
+
+Run: python -m unittest discover -s tests
+"""
+import contextlib
+import html
+import io
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+from lib import report, speed, website  # noqa: E402
+from lib.tasks import TASKS  # noqa: E402
+from lib.website.figures import Figures  # noqa: E402
+from test_report import FAKE, MINIMAL  # noqa: E402
+
+HAND = ("README.md", "HOW_TO_READ.md", "ANALYSIS.md", "ranking.json", "gaps.json", "prompts.json", "package.json")
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.ids, self.links, self.loaded, self.open = [], [], [], []
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.ids += [a["id"]] if "id" in a else []
+        self.links += [a["href"]] if tag == "a" else []
+        self.loaded += [v for k, v in attrs if k in ("src", "srcset", "poster", "data") and v]
+        self.loaded += [a["href"]] if tag == "link" else []
+        if tag not in ("meta", "link", "input", "br", "path", "circle", "img"):
+            self.open.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in ("path", "circle"):
+            return
+        assert self.open and self.open[-1] == tag, f"</{tag}> closes {self.open[-3:]} at line {self.getpos()}"
+        self.open.pop()
+
+
+class Site(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        shutil.copytree(ROOT / "results", self.root / "results")
+        for name in HAND:
+            shutil.copy(ROOT / name, self.root)
+        shutil.copytree(ROOT / "tasks", self.root / "tasks")
+
+    def build(self):
+        report.write(self.root)
+        website.write(self.root)
+        return {p.relative_to(self.root / "docs").as_posix(): p.read_bytes()
+                for p in (self.root / "docs").rglob("*") if p.is_file()}
+
+    def pages(self):
+        return {n: b.decode("utf-8") for n, b in self.build().items() if n.endswith(".html")}
+
+    def add(self, name, data):
+        path = self.root / "results" / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    @staticmethod
+    def lines(pages):
+        return json.loads(re.search(r'<script type="application/json" id=lines>(.*?)</script>', pages["tested.html"])[1])
+
+    def test_docs_are_up_to_date(self):
+        made = self.build()
+        there = {p.relative_to(ROOT / "docs").as_posix(): p.read_bytes().replace(b"\r\n", b"\n")
+                 if p.suffix != ".woff2" else p.read_bytes() for p in (ROOT / "docs").rglob("*") if p.is_file()}
+        self.assertEqual(sorted(made), sorted(there))
+        self.assertEqual([n for n in made if made[n] != there[n]], [], "run python bench.py report")
+
+    def test_every_link_arrives_and_nothing_comes_from_elsewhere(self):
+        files = self.build()
+        pages = {n: Page(b.decode("utf-8")) for n, b in files.items() if n.endswith(".html")}
+        campaigns = (self.root / "CAMPAIGNS.md").read_text(encoding="utf-8")
+        for name, page in pages.items():
+            self.assertEqual(page.open, [], name)
+            self.assertEqual(len(page.ids), len(set(page.ids)), name)
+            for url in page.loaded:
+                self.assertTrue(url == "data:," or url in files, f"{name} loads {url}")
+            for url in page.links:
+                if "://" in url:
+                    if "CAMPAIGNS.md#" in url:
+                        self.assertIn(f'<a id="{url.split("#")[1]}"></a>', campaigns)
+                    continue
+                self.assertFalse(url.startswith(("/", "javascript:")), url)
+                target, _, anchor = url.partition("#")
+                target = target.split("?")[0] or name
+                self.assertIn(target, pages, f"{name} -> {url}")
+                if anchor:
+                    self.assertIn(anchor, pages[target].ids, f"{name} -> {url}")
+        for name in ("style.css", "site.js"):
+            text = files[name].decode("utf-8").replace("http://www.w3.org/2000/svg", "")
+            self.assertNotIn("://", text, name)
+            for url in re.findall(r"url\((?!\")([^)]+)\)", text):
+                self.assertIn(url, files)
+
+    def test_new_model_then_removed(self):
+        before = self.build()
+        path = self.add("2027-03-01T1000_fake.json", FAKE)
+        pages = self.pages()
+        self.assertIn("fake-model-12b-fakeengine.html", pages)
+        self.assertIn("Not ranked yet", pages["fake-model-12b-fakeengine.html"])
+        home = pages["index.html"]
+        self.assertIn('<div class="num">50 <small>tok/s</small></div>', home)
+        self.assertLess(home.index("Not ranked</p>"), home.index("Fake Model 12B"))
+        self.assertIn(["Fake Model 12B", "FakeEngine"], self.lines(pages)["main"])
+        path.unlink()
+        self.assertEqual(self.build(), before)
+
+    def test_the_bare_minimum_and_strange_texts(self):
+        self.add("2027-03-02T1000_bare.json", MINIMAL)
+        nasty = "</script><script>alert(1)</script>"
+        self.add("2027-03-02T1100_nasty.json", {**FAKE, "model": {"title": nasty}, "note": nasty})
+        for name, text in self.pages().items():
+            self.assertNotIn("<script>alert", text, name)
+            self.assertEqual(Page(text).open, [], name)
+
+    def test_not_measured_is_never_zero(self):
+        rows = [{"size": "60K", "run": 1, "prompt_tokens": 60000, "write_tps": None, "read_tps": 900.0},
+                {"size": "2K", "run": 1, "prompt_tokens": 2000, "write_tps": 80.0, "read_tps": None}]
+        self.add("2027-03-01T1000_fake.json", {**FAKE, "speed": rows, "tasks": []})
+        pages = self.pages()
+        page = pages["fake-model-12b-fakeengine.html"]
+        self.assertIn('<b class="">not measured</b><span>Writing at 60K</span>', page)
+        self.assertIn("does not fit in its 64K window</b><span>Writing at 120K</span>", page)
+        found = next(r for r in self.lines(pages)["r"] if r["m"] == "Fake Model 12B")
+        self.assertEqual(found["s"], {"2K": [80.0, 80.0, 80.0, 1, None, None], "60K": [None, None, None, 1, 900, 66.7]})
+        for name, text in pages.items():
+            self.assertNotRegex(text, r">0(\.0)? <small>tok/s|>0(\.0)? tok/s|>0 s<|width:0(\.0+)?%|NaN|None<|>None|undefined",
+                                name)
+        curves = json.loads(re.search(r"id=curves>(.*?)</script>", pages["compare.html"])[1])
+        for line in curves:
+            for point in line["p"]:
+                self.assertTrue(point.get("gap") or any(point[k] for k in ("write", "read", "wait")))
+                self.assertNotIn(0, [point.get(k) for k in ("write", "read", "wait")])
+
+    def test_the_figures_are_those_of_the_results(self):
+        pages, figures = self.pages(), Figures(self.root)
+        results = (self.root / "RESULTS.md").read_text(encoding="utf-8")
+        for s in figures.main:
+            words = html.unescape(re.sub(r"<[^>]+>", " ", pages[s.id + ".html"]))
+            words = re.sub(r"\s+", " ", words)
+            own = results.split(f'<a id="{s.id}"></a>')[1].split("\n## ")[1]
+            for row in (l for l in own.splitlines() if l.startswith("| ")):
+                for cell in re.split(r"(?<!\\)\|", row)[1:-1]:
+                    cell = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cell)
+                    cell = re.sub(r"\s+", " ", re.sub(r"[*`]|<br>", " ", cell).replace("\\|", "|")).strip()
+                    self.assertIn(cell.replace(" ", ""), words.replace(" ", ""), f"{s.id}: {row}")
+
+    def test_reasons_are_data(self):
+        gaps = json.loads((self.root / "gaps.json").read_text(encoding="utf-8"))
+        self.assertIn("set aside before the speed test", self.pages()["index.html"])
+        gaps[1]["reason"] = "the reason of the day"
+        (self.root / "gaps.json").write_text(json.dumps(gaps), encoding="utf-8")
+        self.assertIn("the reason of the day", self.pages()["index.html"])
+        gaps[1]["model"] = "No such model"
+        (self.root / "gaps.json").write_text(json.dumps(gaps), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.build()
+        (self.root / "gaps.json").unlink()
+        self.assertNotIn("set aside before the speed test", self.pages()["index.html"])
+
+    def test_a_cause_only_when_the_memory_shows_it(self):
+        def session(day, speed, shared):
+            rows = [{**r, "write_tps": speed, "memory": {"server_vram_gib": 10, "server_gpu_shared_gib": shared}}
+                    for r in FAKE["speed"]]
+            self.add(f"2027-03-0{day}T1000_fake.json",
+                     {**FAKE, "started": f"2027-03-0{day}T10:00:00", "speed": rows, "tasks": []})
+
+        def cause():
+            found = [r["y"] for r in self.lines(self.pages())["r"] if r["m"] == "Fake Model 12B"]
+            self.assertEqual(found[0], found[1])
+            return found[0].get("Writing at 60K")
+
+        session(1, 50.0, 0.2)
+        session(2, 25.0, 1.9)
+        self.assertIn("1.90 GiB of the server in the PC's shared memory", cause())
+        session(2, 25.0, 0.2)
+        self.assertEqual(cause(), "Cause not known.")
+        session(2, 25.0, None)
+        self.assertEqual(cause(), "Cause not known.")
+        session(2, 70.0, 1.9)  # more memory outside the card, and faster: it proves nothing
+        self.assertEqual(cause(), "Cause not known.")
+        session(2, 48.0, 1.9)
+        self.assertIsNone(cause())
+
+    def test_another_agent_does_not_enter_my_ranking(self):
+        before = self.pages()
+        self.add("2027-03-03T1000_other.json", {**FAKE, "harness": {"name": "claude-code", "version": "2.1"}})
+        pages = self.pages()
+        self.assertNotIn("Fake Model 12B", pages["index.html"] + pages["compare.html"])
+        self.assertEqual(sorted(pages), sorted(before))
+        self.assertEqual({r["a"] for r in self.lines(pages)["r"] if r["m"] == "Fake Model 12B"}, {"Claude Code"})
+
+    def test_prompts_are_shown_as_sent(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            pages = self.pages()
+        self.assertEqual(out.getvalue(), "")
+        for name in ("tasks.html", "tested.html"):
+            said = [html.unescape(x) for x in re.findall(r'<div class="said">(.*?)</div>', pages[name], re.S)]
+            for task in TASKS.values():
+                mine = (ROOT / "tasks" / task.id / "prompt.md").is_file()
+                text = (ROOT / "tasks" / task.id / ("prompt.md" if mine else "prompt_header.md")).read_text(encoding="utf-8")
+                parts = [text.strip() + "\n\n" + task.suffix.strip()] if mine else [text.strip(), task.suffix.strip()]
+                for part in parts:
+                    self.assertIn(part, said)
+            self.assertTrue(any(speed.QUESTION in x for x in said))
+            self.assertEqual(pages[name].count("<summary>English translation</summary>"), len(TASKS))
+
+    def test_a_changed_prompt_loses_its_translation_and_is_reported(self):
+        path = self.root / "tasks" / "mini-bug" / "prompt.md"
+        path.write_text(path.read_text(encoding="utf-8") + "Encore une phrase.\n", encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            page = self.pages()["tasks.html"]
+        self.assertEqual(out.getvalue().count("WARNING"), 1)
+        self.assertIn("mini-bug/prompt.md", out.getvalue())
+        self.assertIn("Encore une phrase.", page)
+        self.assertEqual(page.count("<summary>English translation</summary>"), len(TASKS) - 1)
+
+    def test_nothing_private_nor_borrowed(self):
+        hidden = [l.strip() for p in (ROOT / "tasks").rglob("hidden/**/*") if p.is_file()
+                  for l in p.read_text(encoding="utf-8").splitlines() if len(l.strip()) > 25]
+        self.assertTrue(hidden)
+        for name, text in self.pages().items():
+            plain = html.unescape(text)
+            self.assertNotRegex(plain, r"(?i)canary guid|[a-z]:[\\/]users|/home/\w|/Users/|BEGIN CANARY|claude\.ai/|"
+                                       r"\baosd?\b|\baoe-|[\w.]+@[\w-]+\.(?:com|fr|net)", name)
+            for line in hidden:
+                self.assertNotIn(line, plain, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

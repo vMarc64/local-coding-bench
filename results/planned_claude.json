@@ -7,5 +7,13 @@
   },
   "engine": {
     "title": "Anthropic API"
-  }
+  },
+  "harness": {
+    "name": "claude-code"
+  },
+  "planned_models": [
+    "Claude Haiku",
+    "Claude Sonnet",
+    "Claude Opus"
+  ]
 }
