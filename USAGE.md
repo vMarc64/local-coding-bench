@@ -92,7 +92,7 @@ What differs from a run against my own server:
 - No `ANTHROPIC_*` variable, key, token or proxy. The address `https://api.anthropic.com` is pinned in the settings
   of the command line: without that, the `env` block of a global configuration file wins over the environment.
 - My settings, memory, instructions, rules, agents, skills, plugins and MCP servers stay out. Old conversations are
-  not cleaned up (`cleanupPeriodDays` pinned high).
+  not cleaned up: with my settings left out and no `cleanupPeriodDays` given, Claude Code pauses its clean-up.
 - Claude Code still writes into that folder, as any session does: its global file `.claude.json`, a backup of it, the
   state of its built-in plugins, shell snapshots.
 - The opening event of every session must show the tools asked and no MCP server, skill, slash command, agent,

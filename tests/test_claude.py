@@ -156,7 +156,7 @@ class Account(unittest.TestCase):
         for name in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "HTTPS_PROXY", "BASH_ENV", "CLAUDE_ENV_FILE"):
             self.assertEqual(settings["env"][name], "", name)
         self.assertEqual(settings["env"]["CLAUDE_CODE_DISABLE_CLAUDE_MDS"], "1")
-        self.assertEqual(settings["cleanupPeriodDays"], 36500)
+        self.assertNotIn("cleanupPeriodDays", settings)  # one, however long, starts the clean-up of old conversations
         self.assertEqual(settings["hooks"], claude.guard_settings()["hooks"])
 
     def test_the_last_gate(self):

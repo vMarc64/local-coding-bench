@@ -192,11 +192,14 @@ APART = ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-comman
 def pinned(server, env):
     """What the settings of the command line add with my sign-in. My global configuration has its own `env` block,
     which would override the environment (seen: all requests sent to another address): the command line wins over
-    it. And without my settings Claude Code would not know how long I keep my conversations: it must delete none."""
+    it.
+
+    No `cleanupPeriodDays` here, on purpose: with my settings left out and no retention given, Claude Code pauses
+    its clean-up of old conversations. Giving one, however long, would start it (tried: a session of 13 minutes)."""
     names = [*ROUTING, *STARTUP, *QUIET, *HOME_NAMES, "CLAUDE_CODE_GIT_BASH_PATH"]
     values = {n: env.get(n, "") for n in names}
     values["ANTHROPIC_BASE_URL"] = server["base_url"].removesuffix("/v1")
-    return {"env": values, "cleanupPeriodDays": 36500}
+    return {"env": values}
 
 
 def command(trial, server, tools, prompt, env, settings=None):
