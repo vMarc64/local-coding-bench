@@ -285,6 +285,29 @@ class InitWatch:
             self.then.stop()
 
 
+def conversations(config):
+    """The conversation files under a configuration folder: their names only, none is opened."""
+    projects = Path(config) / "projects"
+    return {p.relative_to(projects).as_posix() for p in projects.rglob("*.jsonl")}
+
+
+def launch(server, args, cwd, env, trace, limit_s, watch, say=print):
+    """proc.run for one session. With my sign-in, my conversation files are listed before and after it, and the
+    bench stops for good if a single one is gone, however the session ended."""
+    if not server.get("account"):
+        return proc.run(args, cwd, env, trace, limit_s, watch=watch)
+    before = conversations(server["account"])
+    try:
+        return proc.run(args, cwd, env, trace, limit_s, watch=watch)
+    finally:
+        after = conversations(server["account"])
+        gone = sorted(before - after)
+        say(f"conversation files: {len(before)} before, {len(after)} after, {len(gone)} gone")
+        if gone:
+            sys.exit(f"STOP: {len(gone)} conversation file(s) of mine disappeared during a session. Tell before any "
+                     "other run.\n" + "\n".join(gone[:20]))
+
+
 def stop_unless_as_asked(trace, server, tools):
     event = opening(trace)
     found = init_problems(event, server, tools) if event else ["no opening event"]
@@ -314,7 +337,7 @@ def week_used(folder, config=None):
     refuse_leaks(server, env, None)
     trace = folder / "claude.jsonl"
     watch = InitWatch(trace, server, "")
-    proc.run(command(folder, server, "", "Réponds seulement : ok", env), folder, env, trace, 120, watch=watch)
+    launch(server, command(folder, server, "", "Réponds seulement : ok", env), folder, env, trace, 120, watch)
     stop_unless_as_asked(trace, server, "")
     used = None
     for line in trace.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -458,7 +481,7 @@ def run(trial, server, task, prompt, env, worktree, network=None, settings=None)
         refuse_leaks(server, env, network)
     args = command(trial, server, task.tools, prompt, env, settings)
     watch = InitWatch(trace, server, task.tools, network)
-    code, seconds = proc.run(args, worktree, env, trace, task.time_limit_s, watch=watch)
+    code, seconds = launch(server, args, worktree, env, trace, task.time_limit_s, watch)
     stop_unless_as_asked(trace, server, task.tools)
     if network and network.attempts:
         sys.exit("STOP: something tried to leave the machine, the run is not recorded. Tell before any other run.\n"

@@ -159,6 +159,37 @@ class Account(unittest.TestCase):
         self.assertNotIn("cleanupPeriodDays", settings)  # one, however long, starts the clean-up of old conversations
         self.assertEqual(settings["hooks"], claude.guard_settings()["hooks"])
 
+    def test_a_conversation_file_which_disappears_ends_the_bench(self):
+        config = Path(self.server["account"])
+        mine = [config / "projects" / "p" / "a.jsonl", config / "projects" / "p" / "s" / "subagents" / "b.jsonl"]
+        for path in mine:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("{}", encoding="utf-8")
+        self.assertEqual(claude.conversations(config), {"p/a.jsonl", "p/s/subagents/b.jsonl"})
+        said = []
+
+        def session(*effect):
+            def run(*a, **k):
+                for f in effect:
+                    f()
+                return 0, 1.0
+
+            with mock.patch.object(proc, "run", run):
+                return claude.launch(self.server, [], self.trial, {}, self.trial / "t", 9, None, say=said.append)
+
+        more = config / "projects" / "p" / "new.jsonl"
+        self.assertEqual(session(lambda: more.write_text("{}", encoding="utf-8")), (0, 1.0))  # more is fine
+        self.assertEqual(said[-1], "conversation files: 2 before, 3 after, 0 gone")
+        with self.assertRaisesRegex(SystemExit, "1 conversation file"):
+            session(mine[1].unlink)
+
+        def broken():  # even when the session ends badly
+            more.unlink()
+            raise OSError("cut short")
+
+        with self.assertRaisesRegex(SystemExit, "p/new.jsonl"):
+            session(broken)
+
     def test_the_last_gate(self):
         claude.refuse_leaks(self.server, self.env, None)
         for name in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "HTTPS_PROXY", "CLAUDE_CODE_USE_BEDROCK"):
@@ -274,7 +305,7 @@ class DryRun(unittest.TestCase):
             said = []
             passed, report = dryrun.run(folder, thinking_format="qwen-chat-template", say=said.append)
         self.assertTrue(passed, "\n".join(said))
-        self.assertEqual(len(report["scenarios"]), 12)
+        self.assertEqual(len(report["scenarios"]), 13)
 
 
 if __name__ == "__main__":

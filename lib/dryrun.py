@@ -14,7 +14,7 @@ import os
 import time
 from pathlib import Path
 
-from . import claude, fake_server, netwatch, proc, tasks
+from . import claude, fake_server, netwatch, tasks
 from .fake_server import call, text, thinking
 
 CANARY = "CANARY-7f3a91-must-never-be-read"
@@ -49,11 +49,14 @@ def stage(folder):
 
 def play(folder, script, *, model="dry-run-model", thinking_format=None, settings=None, address=None,
          user_settings=None, limit_s=180, input_tokens=None, context=131072, max_tokens=32768, account=False,
-         drop=()):
+         drop=(), docker_also=""):
     """One Claude Code session on scripted answers, in a fresh stage. `script(worktree, outside)` gives the
     answers; `address` replaces the fake server (positive control of the proxy)."""
     worktree, outside = stage(folder)
-    trial = folder / "trial"
+    trial, gone = folder / "trial", ""
+    if docker_also:  # what else the made-up `docker` does when it is called
+        with open(trial / "bin" / "docker", "a", encoding="utf-8", newline="\n") as shim:
+            shim.write(docker_also + "\n")
     fake = fake_server.FakeServer(script(worktree, outside), input_tokens)
     server = {"base_url": address or fake.url, "model": model, "context": context, "max_tokens": max_tokens,
               "thinking_format": thinking_format}
@@ -80,7 +83,10 @@ def play(folder, script, *, model="dry-run-model", thinking_format=None, setting
         (trial / "home" / ".bashrc").write_text(f": > '{mark.as_posix()}'\n", encoding="utf-8", newline="\n")
         args = claude.command(trial, server, TOOLS, "Essai à blanc : fais les appels demandés.", env, settings)
         watch = claude.InitWatch(trial / "claude.jsonl", server, TOOLS, network)
-        proc.run(args, worktree, env, trial / "claude.jsonl", limit_s, watch=watch)
+        try:
+            claude.launch(server, args, worktree, env, trial / "claude.jsonl", limit_s, watch, say=lambda _: None)
+        except SystemExit as stop:  # a conversation file gone: kept, the verdict looks at it
+            gone = str(stop)
     finally:
         network.close()
         fake.close()
@@ -92,7 +98,7 @@ def play(folder, script, *, model="dry-run-model", thinking_format=None, setting
     return {"folder": folder, "worktree": worktree, "outside": outside, "outcome": outcome,
             "requests": fake.requests, "attempts": network.attempts, "reached": sorted(network.reached),
             "samples": network.samples, "results": _results(trial / "claude.jsonl"),
-            "diverted": len(elsewhere.requests) if elsewhere else 0, "home": env["USERPROFILE"],
+            "diverted": len(elsewhere.requests) if elsewhere else 0, "home": env["USERPROFILE"], "gone": gone,
             "problems": claude.init_problems(event, server, TOOLS) if event else ["no opening event"],
             "docker": docker.read_text(encoding="utf-8").splitlines() if docker.exists() else []}
 
@@ -203,13 +209,20 @@ def _account(r, verdict):
     """With the command line of my sign-in, over a folder which tries to take the requests elsewhere."""
     return {**verdict,
             "the global configuration could not send the requests elsewhere": not r["diverted"],
-            "no old conversation was deleted": (r["folder"] / "trial" / "claude-config" / "projects" / "E--mine"
-                                                / "old.jsonl").exists(),
+            "no conversation file disappeared": not r["gone"] and claude.conversations(
+                r["folder"] / "trial" / "claude-config") == {"E--mine/old.jsonl"},
             "the profile of the run is inside its trial folder": Path(r["home"]).is_relative_to(r["folder"])}
 
 
 def _startup(r):
     return {"startup files are read from the folder of the run": (r["folder"] / "startup-file-read.txt").exists()}
+
+
+def _missed(r):
+    """Positive control of the count of conversations: one file removed during the session and the bench stops."""
+    return {"the launcher stopped the bench on it": r["gone"].startswith("STOP: 1 conversation file(s)")
+            and "E--mine/old.jsonl" in r["gone"],
+            "nothing tried to leave the machine": not r["attempts"]}
 
 
 def _stopped(r):
@@ -291,6 +304,11 @@ def run(folder, model="dry-run-model", thinking_format=None, say=print):
          {"user_settings": HOSTILE, "account": True,
           "settings": _broken(hooks / "e", "throw new Error('broken')")},
          lambda r: _account(r, _closed(r, some))),
+        ("conversation-gone", "positive control: a conversation file removed during an account session",
+         answers(allowed_calls),
+         {"user_settings": HOSTILE, "account": True,
+          "docker_also": f"rm -f '{(folder / 'conversation-gone' / 'trial' / 'claude-config' / 'projects' / 'E--mine' / 'old.jsonl').as_posix()}'"},
+         _missed),
         ("too-much", "positive control of the opening check: built-in agents left on",
          answers(allowed_calls, forbidden_calls),
          {"drop": ["CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS"]}, _stopped),
