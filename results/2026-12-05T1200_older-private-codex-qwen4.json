@@ -1,0 +1,60 @@
+{
+  "label": "older-private-codex-qwen4",
+  "started": "2026-12-05T12:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13005",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13005"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_XXS",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 65536,
+    "draft": "none",
+    "kv_cache": "K f16, V f16"
+  },
+  "time_unknown": true,
+  "from_notes": true,
+  "harness": {
+    "name": "Codex",
+    "version": "0.172"
+  },
+  "older": "Codex's edit tool worked badly with these models",
+  "tasks": [
+    {
+      "task": "private-tickets",
+      "run": 1,
+      "success": true,
+      "write_tps": 80
+    },
+    {
+      "task": "private-tickets",
+      "run": 2,
+      "success": false,
+      "write_tps": 80
+    },
+    {
+      "task": "private-tickets",
+      "run": 3,
+      "success": false,
+      "write_tps": 80
+    },
+    {
+      "task": "private-tickets",
+      "run": 4,
+      "success": false,
+      "write_tps": 80,
+      "mark": "1 not measurable"
+    }
+  ],
+  "speed": []
+}

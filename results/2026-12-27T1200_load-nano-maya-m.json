@@ -1,0 +1,60 @@
+{
+  "label": "load-nano-maya-m",
+  "started": "2026-12-27T12:00:00",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "title": "Maya",
+    "name": "Maya",
+    "version": "1.2.32",
+    "source": "https://github.com/mw00/project-maya/tree/v1.2.32",
+    "command": "maya-nemochonk --serve --backend hip --model NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf --max-context 131072 --kv auto --reserve-gb 3.0 --drafting auto --ram-gb 8"
+  },
+  "model": {
+    "title": "NemoChonk Nano 95B",
+    "quantization": "Maya-M IQ3_S",
+    "files": [
+      {
+        "file": "NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf",
+        "size": 44439694368,
+        "sha256": "c2afe4bb13be7054a80157b44d08cba43b4bdc80a8510599bda156ade72867cf"
+      },
+      {
+        "file": "NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00002-of-00002.gguf",
+        "size": 1486456320,
+        "sha256": "ed452dcadc52b7f4b52e8201aea7e4862c13f3bc04f2c29de4bfe8814045ae9f"
+      }
+    ],
+    "source": "https://huggingface.co/peasantsmith/NemoChonk-Nano-95B-A7B-Preview-Maya-GGUF/tree/main/Maya-M"
+  },
+  "settings": {
+    "context": 131072,
+    "kv_cache": "auto",
+    "draft": "built-in MTP",
+    "effort": "low",
+    "reasoning_budget": "14000",
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": 0,
+    "min_p": 0.005
+  },
+  "time_unknown": true,
+  "result": "does not fit",
+  "memory": [
+    {
+      "server_vram_gib": 16.0,
+      "server_gpu_shared_gib": 1.8,
+      "server_ram_gib": 40.4,
+      "status": "does not fit: stopped before any measurement, 7.9 GiB of RAM left"
+    }
+  ],
+  "speed": [],
+  "tasks": []
+}

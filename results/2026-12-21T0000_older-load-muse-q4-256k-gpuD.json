@@ -1,0 +1,56 @@
+{
+  "label": "older-load-muse-q4-256k-gpuD",
+  "started": "2026-12-21T00:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
+  },
+  "model": {
+    "title": "Muse Glimmer 1.5 30B",
+    "quantization": "INT4 Q4_K",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  },
+  "settings": {
+    "context": 262144,
+    "draft": "--spec-type draft-dflash2 --spec-draft-n-max 7",
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "all on the card"
+  },
+  "time_unknown": true,
+  "older": "400 tokens written, almost empty conversation",
+  "speed": [
+    {
+      "size": "<1K",
+      "run": 1,
+      "write_tps": 11.5,
+      "memory": {
+        "server_gpu_shared_gib": null
+      }
+    },
+    {
+      "size": "<1K",
+      "run": 2,
+      "write_tps": 11.0,
+      "memory": {
+        "server_gpu_shared_gib": null
+      }
+    },
+    {
+      "size": "<1K",
+      "run": 3,
+      "write_tps": 11.1,
+      "memory": {
+        "server_gpu_shared_gib": null
+      }
+    }
+  ],
+  "tasks": []
+}

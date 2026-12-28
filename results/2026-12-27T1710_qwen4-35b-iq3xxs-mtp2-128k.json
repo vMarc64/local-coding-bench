@@ -478,7 +478,8 @@
       },
       "flag": "slow server during this run: its time and speed are not representative",
       "tool_seconds": 25.4,
-      "unfinished_tool": false
+      "unfinished_tool": false,
+      "mark": "slowed server"
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -622,7 +623,8 @@
       },
       "flag": "slow server during this run: its time and speed are not representative",
       "tool_seconds": 90.6,
-      "unfinished_tool": false
+      "unfinished_tool": false,
+      "mark": "slowed server"
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -736,7 +738,9 @@
   "engine": {
     "name": "llama.cpp (Vulkan)",
     "version": "b13501-76559a2ae",
-    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --load-mode mmap --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2"
+    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --load-mode mmap --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
   },
   "model": {
     "name": "qwen4-35b-iq3xxs",
@@ -752,7 +756,9 @@
         "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
       }
     ],
-    "quantization": "UD-IQ3_XXS"
+    "quantization": "UD-IQ3_XXS",
+    "title": "Qwen4 35B-A3B",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
   },
   "settings": {
     "context": 131072,
@@ -783,5 +789,6 @@
   },
   "updated": "2026-12-27T23:04:56",
   "note": "Run 2 of mini-bug was first cut when the server hit a memory cap of my own test harness (committed memory, 22 GiB); the cap was raised and that run played again. During run 2 of tb3 the server slowed from about 120 to 50 tokens per second (part of its GPU memory moved into shared memory; only the desktop also used the card), and to 15 in run 3: the server was restarted and run 3 played again from the start. The time of run 2 is inflated by this. The speed test was measured again at the end of the day: the first one had been taken under that memory cap. Two more tb3 runs (6 and 7) were added later the same day; runs 2 and 5 are kept and marked.",
-  "finished": true
+  "finished": true,
+  "kept": true
 }

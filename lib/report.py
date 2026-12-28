@@ -1,279 +1,752 @@
-"""RESULTS.md from results/: every campaign, oldest first, every run.
+"""RESULTS.md and CAMPAIGNS.md from results/*.json: figures only, no opinion.
 
-One results file is one campaign; files are never overwritten by a later campaign. The tables are computed here;
-the only hand-written texts are results/overview.md (top of the page) and the notes in results/notes/.
-The GPU memory columns count the model server alone (dedicated memory, and what spilled to system memory), not
-everything else running on the card.
+One file is one measurement session. Everything is grouped here by model and engine: a file with a new model or engine
+makes its own section and its own line in the summary. What the figures mean is in HOW_TO_READ.md, what I conclude from
+them in ANALYSIS.md: both are written by hand and never touched by this script. The file format is in USAGE.md.
 """
 import json
 import re
 import statistics
 
 SIZES = ("2K", "20K", "60K", "120K", "180K")
-UNKNOWN = "unknown"
-SETUP = {
-    "hardware": [("gpu", "GPU"), ("gpu_driver", "GPU driver"), ("cpu", "CPU"), ("motherboard", "Motherboard"),
-                 ("ram", "RAM"), ("disks", "Disks"), ("os", "System")],
-    "engine": [("name", "Engine"), ("version", "Engine version"), ("command", "Server command line")],
-    "model": [("name", "Model"), ("quantization", "Quantization"), ("files", "Model files")],
-    "settings": [("context", "Context"), ("kv_cache", "KV cache"), ("placement", "Placement"),
-                 ("draft", "Draft / speculation"), ("effort", "Thinking effort"),
-                 ("reasoning_budget", "Thinking budget (tokens)"), ("temperature", "Temperature"),
-                 ("top_p", "Top-p"), ("top_k", "Top-k"), ("min_p", "Min-p"), ("seed", "Seed"),
-                 ("max_output_tokens", "Output limit per answer")],
-    "harness": [("name", "Harness"), ("version", "Harness version"), ("settings", "Harness settings")],
+TASKS = {
+    "mini-bug": ("mini-bug", "https://github.com/vMarc64/local-coding-bench/tree/main/tasks/mini-bug"),
+    "pc-swe-openjarvis-465": ("openjarvis", "https://github.com/open-jarvis/OpenJarvis/pull/465"),
+    "tb3-bun-sourcemap-leak": ("tb3", "https://github.com/harbor-framework/terminal-bench/tree/"
+                               "9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak"),
+    "deb-swe-nanobot-4129": ("nanobot", "https://github.com/HKUDS/nanobot/pull/4129"),
 }
+SPILL = 0.5  # GiB of shared memory above the lowest seen for this model and engine: marked as spilled
 
 
-def load(folder):
-    campaigns = [json.loads(f.read_text(encoding="utf-8")) for f in folder.glob("*.json")]
-    return sorted(campaigns, key=lambda c: (c.get("started", ""), c["label"]))
+def unknown():
+    return "unknown"
 
+
+def not_measured():
+    return "not measured"
+
+
+# ---- small formats
 
 def value(x):
     if x is None or x == "" or x == {} or x == []:
-        return UNKNOWN
+        return unknown()
+    if isinstance(x, dict):
+        x = ", ".join(f"{k}: {v}" for k, v in x.items())
     return str(x).replace("|", "\\|").replace("\n", " ")
 
 
 def number(x, digits=0):
-    return UNKNOWN if x is None else f"{x:,.{digits}f}"
+    if x is None:
+        return unknown()
+    return f"{x + 1e-9:,.{digits}f}"
 
 
-def spread(values, digits=0):
+def spread(values, show=number, to="-"):
     values = [v for v in values if v is not None]
     if not values:
-        return UNKNOWN
-    middle = number(statistics.median(values), digits)
-    low, high = number(min(values), digits), number(max(values), digits)
-    return middle if low == high else f"{middle} ({low}-{high})"
+        return None
+    middle, low, high = (show(f(values)) for f in (statistics.median, min, max))
+    return middle if low == high else f"{middle} ({low}{to}{high})"
+
+
+def speed(values):
+    values = [v for v in values if v is not None]
+    if not values:
+        return None
+    whole = statistics.median(values) >= 100 or all(isinstance(v, int) for v in values)
+    return spread(values, lambda v: number(v, 0 if whole else 1))
+
+
+def duration(s):
+    if s is None:
+        return unknown()
+    if s < 9.95:
+        return f"{number(s, 1)} s"
+    if s < 59.5:
+        return f"{number(s)} s"
+    minutes, seconds = divmod(int(s + 0.5), 60)
+    return f"{minutes} min {seconds:02d}"
+
+
+def durations(values):
+    """Median and range."""
+    return spread(values, duration, " to ")
+
+
+def times(n):
+    return f"{n} time" + ("s" if n > 1 else "")
+
+
+def natural(text):
+    """Sort key which puts depth 2 before depth 15."""
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", text)]
+
+
+def bits(x):
+    """'K q8_0, V q8_0' -> 8 bits."""
+    found = re.fullmatch(r"K (\w+), V \1", x or "")
+    return f"{ {'q8_0': 8, 'q4_0': 4, 'f16': 16}[found[1]] } bits" if found else x
+
+
+def window(n):
+    return unknown() if not n else f"{n // 1024}K" if n % 1024 == 0 else f"{round(n / 1000)}K"
+
+
+def tokens(size):
+    """'60K' -> 60, '<1K' -> 0.5: sizes in reading order."""
+    found = re.search(r"\d+", str(size or ""))
+    return 0 if not found else int(found[0]) - (0.5 if "<" in size else 0)
+
+
+def when(c, hour=True):
+    day, _, time = c.get("started", "").partition("T")
+    if not day:
+        return unknown()
+    return day if not hour or c.get("time_unknown") or not time else f"{day} {time[:5]}"
 
 
 def table(header, rows):
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
-    return "\n".join(lines + ["| " + " | ".join(map(str, r)) + " |" for r in rows])
+    return "\n".join(lines + ["| " + " | ".join(value(x) if x is not None else not_measured() for x in r) + " |"
+                              for r in rows])
 
 
-def harness(c):
-    return value(c.get("harness", {}).get("name"))
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def when(c):
-    return value(c.get("started", "")[:16].replace("T", " "))
+def link(text, url):
+    return f"[{text}]({url})" if url else text
 
 
-def memory(runs, key):
-    return spread([r.get("memory", {}).get(key) for r in runs], 1)
+def guide(text, anchor):
+    """A column title which leads to its explanation."""
+    return f"[{text}](HOW_TO_READ.md#{anchor})"
 
 
-def task_names(c):
-    return dict.fromkeys(r["task"] for r in c["tasks"])
+def heading(level, text, anchor):
+    return f'<a id="{anchor}"></a>\n\n{"#" * level} {text}'
 
 
-def summary(campaigns):
-    tasks, speed = [], []
+# ---- reading the data files
+
+def load(folder):
+    found = []
+    for path in folder.glob("*.json"):
+        c = json.loads(path.read_text(encoding="utf-8"))
+        c["id"] = slug(path.stem)
+        for key in ("speed", "tasks", "conversations", "memory", "checks"):
+            c.setdefault(key, [])
+        for key in ("model", "engine", "settings", "hardware", "harness"):
+            c.setdefault(key, {})
+        found.append(c)
+    return sorted(found, key=lambda c: (c.get("started", ""), c["model"].get("quantization") or "",
+                                        c["settings"].get("context") or 0, c["label"]))
+
+
+def model(c):
+    return c["model"].get("title") or c["model"].get("name") or unknown()
+
+
+def engine(c):
+    return c["engine"].get("title") or c["engine"].get("name") or unknown()
+
+
+def key(c):
+    return model(c), engine(c)
+
+
+def draft(c):
+    """The draft setting in a few words, read from the server options when it is not written plainly."""
+    raw = c["settings"].get("draft")
+    text = raw
+    if not text or text == "none":
+        return "no draft"
+    kind = re.search(r"--spec-type (\S+)", text)
+    if not kind:
+        return text
+    depth = re.search(r"--spec-draft-n-max (\d+)", text)
+    name = {"draft-dflash2": "DFlash2", "draft-dflash": "DFlash", "draft-mtp": "MTP"}.get(kind[1], kind[1])
+    return name + (f", depth {depth[1]}" if depth else "")
+
+
+def lazy(c):
+    return "--lazy-mode on" in f"{c['engine'].get('command')} {c['settings'].get('draft')}"
+
+
+def setting(c, quantization=False):
+    s = c["settings"]
+    parts = [c["model"].get("quantization")] if quantization and c["model"].get("quantization") else []
+    parts += [window(s.get("context")), draft(c)]
+    parts += ["read on demand"] if lazy(c) else []
+    return ", ".join(parts)
+
+
+def config(c):
+    s = c["settings"]
+    return (c["model"].get("quantization"), s.get("context"), draft(c), lazy(c), s.get("slots", 1))
+
+
+def runs(rows):
+    return sum(r.get("runs", 1) for r in rows)
+
+
+def memory(row, name):
+    return row.get("memory", {}).get(name)
+
+
+def most(values):
+    return max((v for v in values if v is not None), default=None)
+
+
+class Section:
+    """Everything measured with one model on one engine."""
+
+    def __init__(self, campaigns):
+        self.now = [c for c in campaigns if not c.get("older")]
+        self.older = [c for c in campaigns if c.get("older")]
+        self.first = (self.now or self.older)[-1]
+        self.id = slug("-".join(key(self.first)))
+        shared = [x for c in self.now for x in [memory(r, "server_gpu_shared_gib") for r in c["speed"] + c["tasks"]]
+                  + [m.get("server_gpu_shared_gib") for m in c["memory"]] if x is not None]
+        self.normal = min(shared, default=None)
+        self.kept = set()  # the settings I keep: the last file which says so, or says no longer, decides
+        for c in self.now:
+            if "kept" in c:
+                (self.kept.add if c["kept"] else self.kept.discard)(config(c))
+        self.configs = {}
+        for c in self.now:
+            if c["speed"] or c["tasks"]:
+                self.configs.setdefault(config(c), []).append(c)
+
+    def name(self, c, more=""):
+        """The setting, in bold when I keep it."""
+        text = setting(c) + more
+        return f"**{text}**" if config(c) in self.kept else text
+
+    def played(self):
+        """Settings which ran the coding tasks, the kept one then most runs first; without any, the one with the most
+        sizes."""
+        def weight(group):
+            return (sum(len(c["tasks"]) for c in group), len({r["size"] for c in group for r in c["speed"]}))
+        ranked = sorted(self.configs.values(), key=lambda g: (config(g[0]) in self.kept, *weight(g)), reverse=True)
+        return [g for g in ranked if weight(g)[0]] or ranked[:1]
+
+    def spill(self, x):
+        if x is None:
+            return None
+        text = f"{number(x, 2)} GiB"
+        return text + " (spilled)" if x > self.normal + SPILL else text
+
+
+# ---- the tables of a section
+
+def source_line(s):
+    seen = {}
+    for c in s.now or s.older:
+        seen.setdefault((c["model"].get("quantization"), c["model"].get("source")), c)
+    models = ", ".join(link(quantization or model(s.first), url) for quantization, url in seen)
+    drafts = {c["model"]["draft_source"] for c in s.now if c["model"].get("draft_source")}
+    line = f"Model file: {models}"
+    if drafts:
+        line += " · " + link("draft", sorted(drafts)[0])
+    versions = list(dict.fromkeys(c["engine"]["version"].split(",")[0].split(" ")[-1]
+                                  for c in s.now or s.older if c["engine"].get("version")))
+    line += f" · Engine: {link(engine(s.first), s.first['engine'].get('source'))}"
+    line += f" {', '.join(versions)}" if versions else ""
+    days = sorted({c["started"][:10] for c in s.now or s.older})
+    line += " · " + " to ".join(dict.fromkeys(when({"started": d}) for d in (days[0], days[-1])))
+    line += f" · {s.first['machine']}" if s.first.get("machine") else ""
+    return line + (" · from my notes" if s.first.get("from_notes") else "")
+
+
+def settings_table(s):
+    """One line per draft; each window leads to its exact command line."""
+    rows = {}
+    for c in s.now:
+        x = c["settings"]
+        limit = str(x.get("reasoning_budget") or "-")
+        line = (c["model"].get("quantization") or "-", draft(c) + (", read on demand" if lazy(c) else ""),
+                bits(x.get("kv_cache")) or "-", x.get("effort") or "-",
+                number(int(limit)) if limit.isdigit() else limit)
+        slots = x.get("slots", 1)
+        name = window(x.get("context")) + (f", {slots} slots" if slots > 1 else "")
+        name += {None: "", 0: ", not stored"}.get(x.get("stored"), ", stored")
+        address = f"[{name}](CAMPAIGNS.md#{c['id']})"
+        address = f"**{address}**" if config(c) in s.kept else address
+        rows.setdefault(line, {}).setdefault(name, (x.get("context") or 0, address))
+    return table([guide("File", "file"), guide("Draft", "draft"),
+                  guide("Conversation cache", "cache"),
+                  guide("Thinking effort", "effort"),
+                  guide("Thinking limit (tokens)", "effort"),
+                  "Window (leads to the command)"],
+                 [[*line, " · ".join(x for _, x in sorted(found.values()))]
+                  for line, found in sorted(rows.items(), key=lambda x: natural(" ".join(x[0])))]
+                 ) if rows else None
+
+
+def wait(rows):
+    """Time to read the whole conversation: tokens / reading speed, or the measured one when tokens are unknown."""
+    if any(r.get("prompt_tokens") and r.get("read_tps") for r in rows):
+        return duration(statistics.median(r["prompt_tokens"] for r in rows if r.get("prompt_tokens"))
+                        / statistics.median(r["read_tps"] for r in rows if r.get("read_tps")))
+    return next((duration(r["first_token_s"]) for r in rows if r.get("first_token_s")), None)
+
+
+def speed_cells(s, c, rows):
+    ranges = [x for r in rows for x in r.get("read_range", [])]
+    reading = speed([r.get("read_tps") for r in rows])
+    if ranges:
+        reading += f" ({number(min(ranges))}-{number(max(ranges))})"
+    return [when(c), runs(rows), reading, speed([r.get("write_tps") for r in rows]), wait(rows),
+            s.spill(most(memory(r, "server_gpu_shared_gib") for r in rows))]
+
+
+def speed_header():
+    return [guide("Tokens already in the conversation", "filled")], [
+        "Measured", guide("Runs", "median"),
+        guide("Reading (tok/s)", "reading"),
+        guide("Writing (tok/s)", "writing"),
+        guide("Wait before the first word", "wait"),
+        guide("Shared memory", "spill")]
+
+
+def speed_tables(s):
+    out, (left, right) = [], speed_header()
+    main = s.played()
+    for group in main:
+        rows = []
+        measured = {r["size"] for c in group for r in c["speed"]}
+        for size in sorted(measured | set(SIZES), key=tokens):
+            found = [[size, *speed_cells(s, c, [r for r in c["speed"] if r["size"] == size])]
+                     for c in group if any(r["size"] == size for r in c["speed"])]
+            too_big = tokens(size) * 1000 > (group[0]["settings"].get("context") or 10 ** 9)
+            rows += found or [[size, "does not fit in the window" if too_big
+                               else None, "", "", "", "", ""]]
+        kept = " (the setting I keep)" if config(group[0]) in s.kept else ""
+        out.append(f"**Window {setting(group[0])}**{kept}\n\n" + filled(left + right, rows))
+    others = {}
+    for group in s.configs.values():
+        if group not in main:
+            others.setdefault(group[0]["settings"].get("context") or 0, []).append(group)
+    for size, groups in sorted(others.items()):
+        rows = []
+        for group in sorted(groups, key=lambda g: natural(setting(g[0]))):
+            for x in sorted({r["size"] for c in group for r in c["speed"]}, key=tokens):
+                for c in group:
+                    mine = [r for r in c["speed"] if r["size"] == x]
+                    rows += [[setting(c).split(", ", 1)[1], x, *speed_cells(s, c, mine)]] if mine else []
+        out.append(f"**Window {window(size)}, other settings**\n\n" + filled(
+            [guide("Draft", "draft"), *left, *right], rows))
+    return "\n\n".join(out) or None
+
+
+def filled(header, rows):
+    """A table where "" stays an empty cell."""
+    lines = table(header, [["\0" if x == "" else x for x in r] for r in rows])
+    return lines.replace("\0", "")
+
+
+def task_name(name):
+    if name == "private-tickets":
+        return "private coding tickets"
+    return link(*TASKS[name]) if name in TASKS else name
+
+
+def solved(rows):
+    return f"{sum(bool(r['success']) for r in rows)}/{len(rows)}"
+
+
+def tests(rows):
+    """Hidden tests passed at each run, with what cut or slowed a run."""
+    marks = list(dict.fromkeys(r["mark"] for r in rows if r.get("mark")))
+    if any(r.get("total") is None for r in rows):
+        return ", ".join(marks) or "-"
+    each = ", ".join(str(r["passed"]) + (f" ({r['mark']})" if r.get("mark") else "") for r in rows)
+    return f"{each} / {rows[0]['total']}"
+
+
+def in_order(names):
+    order = list(TASKS)
+    return sorted(dict.fromkeys(names), key=lambda n: order.index(n) if n in order else len(order))
+
+
+def task_table(s, columns):
+    rows = []
+    for group in s.configs.values():
+        played = [r for c in group for r in c["tasks"]]
+        for name in columns if played else []:
+            mine = [r for r in played if r["task"] == name]
+            if not mine:
+                rows.append([task_name(name), s.name(group[0]), "not run", "", "", "", "", ""])
+                continue
+            rows.append([
+                task_name(name), s.name(group[0]), f"**{solved(mine)}**", tests(mine),
+                durations([r["seconds"] for r in mine]), spread([r.get("tokens_out") for r in mine]),
+                speed([r.get("write_tps") for r in mine]),
+                f"{number(most(r.get('max_context') for r in mine) / 1000)}K"])
+    return filled(["Task", "Setting", guide("Solved", "solved"),
+                   guide("Tests passed, run by run", "solved"),
+                   guide("Time", "median"), guide("Tokens written", "token"),
+                   guide("Writing (tok/s)", "writing"),
+                   "Longest conversation"], rows) if rows else None
+
+
+def check_table(s):
+    rows = []
+    for c in s.now:
+        for x in c["checks"]:
+            result = str(x["count"]) if "count" in x else f"{x['good']}/{x['total']}"
+            rows.append([x["kind"], x.get("size") or "-", s.name(c),
+                         result + (" (from my notes)" if x.get("from_notes") else "")])
+    rows.sort(key=lambda r: value(r[0]))
+    return table([guide("Check", "checks"),
+                  guide("Tokens already in the conversation", "filled"),
+                  "Setting", "Result"], rows) if rows else None
+
+
+def gib(x):
+    return None if x is None else f"{number(x, 1)} GiB"
+
+
+def low_high(values):
+    low, high = duration(min(values)), duration(max(values))
+    return low if low == high else f"{low} to {high}"
+
+
+def turns_table(s):
+    rows = []
+    for c in s.now:
+        for x in c["conversations"]:
+            if x["mode"] != "turns":
+                continue
+            stored = c["settings"].get("stored")
+            again = [v for v in x["back_s"] if v > 10]
+            quick = [v for v in x["back_s"] if v <= 10]
+            back = low_high(quick) if quick else low_high(again)
+            if again:
+                back += f"; read again in full {times(len(again))} out of {len(x['back_s'])}"
+                back += f" ({low_high(again)})" if quick else ""
+            label = s.name(c, "" if stored is None else ", stored in PC memory" if stored else ", not stored")
+            rows.append([x["size"], x["conversations"], label, low_high(x["first_s"]), back,
+                         gib(memory(x, "server_ram_gib")), x["mixed"]])
+    rows.sort(key=lambda r: (tokens(r[0]), r[2], r[1]))
+    return table(["Tokens in each conversation", "Conversations",
+                  "Setting", guide("Wait, first time", "wait"),
+                  guide("Wait, coming back", "turns"),
+                  "PC memory of the server",
+                  "Mixed-up answers"], rows) if rows else None
+
+
+def together_table(s):
+    rows = []
+    for c in s.now:
+        for x in c["conversations"]:
+            if x["mode"] != "together":
+                continue
+            if x.get("unsupported"):
+                continue
+            if x.get("refused"):
+                rows.append([x.get("size") or "-", s.name(c), x["refused"], "", "", "", ""])
+                continue
+            rows.append([x["size"], s.name(c), number(x["alone_tps"], 1), number(x["both_tps"], 1),
+                         number(x["while_reading_tps"], 1), duration(x["other_first_s"]),
+                         s.spill(memory(x, "server_gpu_shared_gib"))])
+    return filled(["Tokens in each conversation", "Setting",
+                   guide("Writing alone (tok/s)", "together"),
+                   guide("Two at once, total (tok/s)", "together"),
+                   guide("While the other reads (tok/s)", "together"),
+                   guide("Wait of the other", "wait"),
+                   guide("Shared memory", "spill")], rows) if rows else None
+
+
+def memory_table(s):
+    rows = []
+    for c in s.now:
+        lines = c["memory"] or ([{k: most(memory(r, k) for r in c["speed"] + c["tasks"]) for k in (
+            "server_vram_gib", "server_gpu_shared_gib", "server_ram_gib")}] if c["speed"] or c["tasks"] else [])
+        rows += [[s.name(c), when(c), gib(x.get("server_vram_gib")), s.spill(x.get("server_gpu_shared_gib")),
+                  gib(x.get("server_ram_gib")), x["status"] if x.get("status") else ""]
+                 for x in lines if any(v is not None for v in x.values())]
+    rows.sort(key=lambda r: (natural(r[0].strip("*")), r[1]))
+    return filled(["Setting", "Measured", guide("On the card", "spill"),
+                   guide("Shared memory", "spill"),
+                   "PC memory of the server", "Remark"],
+                  rows) if rows else None
+
+
+def older_tables(sections):
+    """Older tests: other settings, never added to the figures above. Several sections: one more pair of columns."""
+    several = len(sections) > 1
+    head = ["Model", "Engine"] if several else []
+    task_rows, speed_rows = [], []
+    for s in sections:
+        for group in regroup(s.older):
+            c = group[0]
+            first = [link(model(c), c["model"].get("source")), link(engine(c), c["engine"].get("source"))]
+            first = first if several else []
+            version = (c["engine"].get("version") or "").split("-")[0]
+            what = setting(c, True) + (f", {version}" if version else "")
+            notes = " (from my notes)" if c.get("from_notes") else ""
+            played = [r for x in group for r in x["tasks"]]
+            for name in in_order(r["task"] for r in played):
+                mine = [r for r in played if r["task"] == name]
+                agent = f"{c['harness'].get('name')} {c['harness'].get('version')}"
+                spent = ", ".join(duration(r["seconds"]) for r in mine if r.get("seconds"))
+                task_rows.append([*first, when(c, False), task_name(name), what, agent, f"{solved(mine)}{notes}",
+                                  tests(mine), spent or None,
+                                  speed([r.get("write_tps") for r in mine]), c["older"]])
+            for size in sorted({r["size"] for r in c["speed"]}, key=tokens):
+                mine = [r for r in c["speed"] if r["size"] == size]
+                place = c["settings"].get("placement")
+                kv = c["settings"].get("kv_cache")
+                more = "".join(f", {x}" for x in (place, f"{bits(kv)} cache" if kv else None) if x)
+                speed_rows.append([*first, when(c, False), what + more, size, runs(mine),
+                                   speed([r.get("read_tps") for r in mine]), speed([r.get("write_tps") for r in mine]),
+                                   c["older"]])
+    out = []
+    if task_rows:
+        out.append(table([*head, "Date", "Task", "Setting", "Agent",
+                          guide("Solved", "solved"), "Tests passed",
+                          "Time", guide("Writing (tok/s)", "writing"),
+                          guide("What differs", "older")], task_rows))
+    if speed_rows:
+        out.append(table([*head, "Date", "Setting",
+                          guide("Tokens already in the conversation", "filled"),
+                          "Runs", guide("Reading (tok/s)", "reading"),
+                          guide("Writing (tok/s)", "writing"),
+                          guide("What differs", "older")], speed_rows))
+    return "\n\n".join(out) or None
+
+
+def regroup(campaigns):
+    """Task files with the same setting, agent and difference are the runs of one line; speed files stay apart."""
+    groups = {}
     for c in campaigns:
-        for name in task_names(c):
-            runs = [r for r in c["tasks"] if r["task"] == name]
-            tasks.append([
-                when(c), c["label"], harness(c), name, f"{sum(r['success'] for r in runs)}/{len(runs)}",
-                spread([r["passed"] for r in runs]) + f" of {max(r['total'] for r in runs)}",
-                spread([r["seconds"] for r in runs]), spread([r["tokens_out"] for r in runs]),
-                spread([r.get("write_tps") for r in runs], 1), spread([r.get("read_tps") for r in runs]),
-                spread([r["max_context"] for r in runs]), memory(runs, "server_vram_gib"),
-                memory(runs, "server_gpu_shared_gib"), memory(runs, "ram_used_gib")])
-        for size in SIZES:
-            runs = [r for r in c["speed"] if r["size"] == size]
-            if runs:
-                speed.append([
-                    when(c), c["label"], size, len(runs), spread([r["prompt_tokens"] for r in runs]),
-                    spread([r.get("read_tps") for r in runs]), spread([r.get("write_tps") for r in runs], 1),
-                    memory(runs, "server_vram_gib"), memory(runs, "server_gpu_shared_gib"),
-                    memory(runs, "ram_used_gib")])
-    return ("### Coding tasks\n\nMedian (minimum-maximum) over the runs.\n\n" + table(
-        ["Date", "Config", "Harness", "Task", "Solved", "Tests passed", "Time (s)", "Tokens written",
-         "Write tok/s", "Read tok/s", "Max context", "Server GPU memory (GiB)", "Server GPU spill (GiB)", "PC RAM (GiB)"],
-        tasks) + "\n\n### Raw speed\n\n" + table(
-        ["Date", "Config", "Context", "Runs", "Prompt tokens", "Read tok/s", "Write tok/s", "Server GPU memory (GiB)",
-         "Server GPU spill (GiB)", "PC RAM (GiB)"], speed))
+        same = (config(c), str(c["older"]), str(c["harness"])) if c["tasks"] else c["id"]
+        groups.setdefault(same, []).append(c)
+    return list(groups.values())
+
+
+def section(s, columns):
+    """The blocks which hold figures, figures first; the others are named in one last line."""
+    blocks = [
+        ("speed", "Speed", speed_tables(s) if s.configs else None),
+        ("tasks", "Coding tasks", task_table(s, columns)),
+        ("checks", "Accuracy checks", check_table(s)),
+        ("turns", "Several conversations in turn", turns_table(s)),
+        ("together", "Two conversations at once", together_table(s)),
+        ("memory", "Memory", memory_table(s)),
+        ("settings", "Settings", settings_table(s)),
+        ("older", "Older tests, other settings", older_tables([s]))]
+    out = [heading(2, f"{model(s.first)} on {engine(s.first)}", s.id), source_line(s)]
+    out += [f"{heading(3, name, f'{s.id}-{part}')}\n\n{body}" for part, name, body in blocks if body]
+    notes = list(dict.fromkeys(x["unsupported"] for c in s.now for x in c["conversations"] if x.get("unsupported")))
+    missing = [name.lower() for part, name, body in blocks[:6] if not body and not (part == "together" and notes)]
+    last = ["Not measured: " + ", ".join(missing) + "."] if s.now and missing else []
+    last += [f"Two conversations at once: {x}." for x in notes]
+    return "\n\n".join(out + ([" ".join(last)] if last else []))
+
+
+# ---- the summary
+
+def headline(s):
+    """Writing speed from 60K up (or the largest size measured), from the session which went furthest."""
+    if not s.now:
+        old = [r.get("write_tps") for c in s.older for r in c["speed"] + c["tasks"] if r.get("write_tps")]
+        if not old:
+            return None
+        low, high = (number(x, 1 if x < 10 else 0) for x in (min(old), max(old)))
+        return "older tests: " + (low if low == high else f"{low} - {high}")
+    group = (s.played() or [s.now])[0]
+    best = max(group, key=lambda c: (max((tokens(r["size"]) for r in c["speed"]), default=0),
+                                     runs(c["speed"]), c["started"]))
+    points = {}
+    for r in best["speed"]:
+        points.setdefault(r["size"], []).append(r.get("write_tps"))
+    sizes = sorted((x for x in points if tokens(x) >= 60), key=tokens) or sorted(points, key=tokens)[-1:]
+    result = next((c["result"] for c in s.now if c.get("result")), None)
+    return " · ".join(f"{x}: {number(statistics.median(points[x]))}" for x in sizes) or result
+
+
+def summary(sections, columns, planned, lone):
+    rows = []
+    for s in sections:
+        c = s.played()[0][0] if s.configs else s.first
+        files = list(dict.fromkeys(filter(None, (x["model"].get("quantization") for x in s.now or s.older))))
+        machine = f" ({c['machine']})" if c.get("machine") else ""
+        row = [link(model(c), c["model"].get("source")) + machine, ", ".join(files) or "-",
+               link(engine(c), c["engine"].get("source")),
+               s.name(c) if s.now else "depends on the test", headline(s)]
+        for name in columns:
+            now = [r for g in s.played()[:1] for x in g for r in x["tasks"] if r["task"] == name]
+            old = [r for x in s.older for r in x["tasks"] if r["task"] == name]
+            cell = f"**{solved(now)}**" if now else "" if old else "not run"
+            if old:
+                cell += (" · " if now else "") + "older: " + solved(old)
+            row.append(cell)
+        rows.append([*row, f"[see](#{'older-models' if s in lone else s.id})"])
+    rows += [[model(c), "-", engine(c), "-", None, *["not run yet"] * len(columns), "-"]
+             for c in planned]
+    return table(["Model", guide("File", "file"), "Engine",
+                  guide("Window and draft", "window"),
+                  guide("Writing (tok/s) by tokens already there",
+                        "writing"),
+                  *[task_name(n) for n in columns], "Results"], rows)
+
+
+def organize(campaigns):
+    """Models which ran the coding tasks first, then by date of first measurement; only older tests: last."""
+    groups = {}
+    for c in campaigns:
+        if not c.get("planned"):
+            groups.setdefault(key(c), []).append(c)
+    sections = [Section(g) for g in groups.values()]
+    start = {}
+    for s in sections:
+        for c in s.now:
+            start[model(c)] = min(start.get(model(c), "9"), c["started"])
+    lone = [s for s in sections if model(s.first) not in start]
+    main = [s for s in sections if s not in lone]
+    played = {model(s.first) for s in main if any(c["tasks"] for c in s.now)}
+    main.sort(key=lambda s: (model(s.first) not in played, start[model(s.first)], not s.now, s.first["started"]
+                             if not s.now else s.now[0]["started"]))
+    lone.sort(key=lambda s: key(s.first))
+    known = {model(s.first) for s in sections}
+    return main, lone, [c for c in campaigns if c.get("planned") and model(c) not in known]
+
+
+# ---- CAMPAIGNS.md: every file, every run
+
+SETUP = {
+    "hardware": [("gpu", "GPU"), ("gpu_driver", "GPU driver"), ("cpu", "CPU"),
+                 ("motherboard", "Motherboard"), ("ram", "RAM"), ("disks", "Disks"),
+                 ("os", "System")],
+    "engine": [("name", "Engine"), ("version", "Engine version"),
+               ("command", "Server command line")],
+    "model": [("title", "Model"), ("quantization", "Quantization"),
+              ("files", "Model files")],
+    "settings": [("context", "Window (tokens)"), ("kv_cache", "Conversation cache"),
+                 ("placement", "Placement"), ("draft", "Draft"),
+                 ("effort", "Thinking effort"),
+                 ("reasoning_budget", "Thinking limit (tokens)"),
+                 ("temperature", "Temperature"), ("top_p", "Top-p"), ("top_k", "Top-k"),
+                 ("min_p", "Min-p"), ("seed", "Seed"),
+                 ("max_output_tokens", "Output limit per answer")],
+    "harness": [("name", "Agent"), ("version", "Agent version"),
+                ("settings", "Agent settings")],
+}
 
 
 def why(run):
     """Why a run failed or stopped; empty when it solved the task."""
-    reasons = [run["flag"]] if run.get("flag") else []
-    if run.get("exit") == "timeout":
+    reasons = [run["mark"]] if run.get("mark") else [run["flag"]] if run.get("flag") else []
+    if run.get("exit") == "timeout" and not run.get("mark"):
         reasons.append("time limit")
     if run.get("truncated"):
         reasons.append("answer cut by the output limit")
     if run.get("had_error"):
-        reasons.append("agent error: " + run.get("error", UNKNOWN))
+        reasons.append("agent error: " + run.get("error", unknown()))
     if run.get("broken_tool_calls"):
-        reasons.append("tool call written as text, the agent stopped")
-    if not run["success"] and run["passed"] < run["total"]:
-        names = run.get("failed_tests") or []
-        shown = ", ".join(n.split("::")[-1] for n in names[:4]) + (", ..." if len(names) > 4 else "")
-        reasons.append(f"{run['total'] - run['passed']} hidden tests failed" + (f" ({shown})" if shown else ""))
-    return value("; ".join(reasons)) if reasons else ""
+        reasons.append("tool call written as text")
+    if not run["success"] and run.get("total") and run["passed"] < run["total"]:
+        names = [n.split("::")[-1] for n in run.get("failed_tests") or []]
+        shown = ", ".join(names[:4]) + (", ..." if len(names) > 4 else "")
+        count = run["total"] - run["passed"]
+        reasons.append(f"{count} hidden tests failed" + (f" ({shown})" if shown else ""))
+    return "; ".join(reasons)
 
 
 def setup(c):
     rows = []
-    for section, fields in SETUP.items():
-        data = c.get(section, {})
-        for key, title in fields:
-            x = data.get(key)
-            if key == "files" and x:
+    for part, fields in SETUP.items():
+        for name, title in fields:
+            x = c[part].get(name)
+            if x in (None, "", [], {}) and part != "hardware":
+                continue
+            if name == "files":
                 x = "<br>".join(f"`{f['file']}`, {number(f['size'])} bytes, SHA-256 `{f['sha256']}`" for f in x)
-            elif key == "command" and x:
+            elif name == "command":
                 x = f"`{x}`"
-            elif isinstance(x, dict):
-                x = ", ".join(f"{k}: {v}" for k, v in x.items())
             rows.append([title, value(x)])
-    rows.append(["Bench version (commit)", value(c.get("bench", {}).get("commit"))])
+    for name, title in (("older", "What differs"), ("note", "Note")):
+        if c.get(name):
+            rows.append([title, c[name]])
+    if c.get("bench"):
+        rows.append(["Bench version (commit)", c["bench"].get("commit")])
     rows.append(["Started", when(c)])
-    if c.get("note"):
-        rows.append(["Note", value(c["note"])])
     return table(["Setting", "Value"], rows)
 
 
 def campaign(c):
     out = [setup(c)]
-    if c["tasks"]:
-        rows = [[
-            r["task"], r["run"], value(r.get("started", "")[11:19]), harness(c), number(r["seconds"]),
-            f"{r['passed']}/{r['total']}", "yes" if r["success"] else "no", number(r["tokens_out"]),
-            number(r.get("reasoning_tokens")), number(r.get("thinking_chars")), number(r.get("tokens_in")),
-            number(r.get("tokens_cached")), number(r.get("write_tps"), 1), number(r.get("read_tps")),
-            number(r["max_context"]), number(r["turns"]), number(r["tool_calls"]),
-            number(r.get("memory", {}).get("server_vram_gib"), 1),
-            number(r.get("memory", {}).get("server_gpu_shared_gib"), 1),
-            number(r.get("memory", {}).get("ram_used_gib"), 1), why(r)] for r in c["tasks"]]
-        out.append("### Every task run\n\n" + table(
-            ["Task", "Run", "At", "Harness", "Time (s)", "Tests", "Solved", "Tokens written", "of which thinking",
-             "Thinking (characters)", "Tokens read (new)", "Tokens read (cached)", "Write tok/s", "Read tok/s",
-             "Max context", "Turns", "Tool calls", "Server GPU memory (GiB)", "Server GPU spill (GiB)", "PC RAM (GiB)",
-             "Why it failed or stopped"], rows))
+    figures = [("write_tps", "Writing (tok/s)", 1), ("read_tps", "Reading (tok/s)", 0)]
+    gpu = [("server_vram_gib", "On the card (GiB)", 1),
+           ("server_gpu_shared_gib", "Shared memory (GiB)", 2),
+           ("ram_used_gib", "PC memory used (GiB)", 1)]
+
+    def show(x, digits):
+        return duration(x) if digits == "time" else number(x, digits)
+
+    def rows_of(entries, first, columns):
+        shown = [x for x in columns if any(r.get(x[0]) is not None for r in entries)]
+        spent = [x for x in gpu if any(memory(r, x[0]) is not None for r in entries)]
+        body = [[*first(r), *[show(r.get(k), d) for k, _, d in shown],
+                 *[number(memory(r, k), d) for k, _, d in spent]]
+                for r in entries]
+        return [title for _, title, _ in shown + spent], body
+
+    if c["tasks"] and all(r.get("seconds") for r in c["tasks"]):
+        head, body = rows_of(c["tasks"], lambda r: [r["task"], r["run"], f"{r['passed']}/{r['total']}" if r.get("total")
+                                                    else "solved" if r["success"] else "failed",
+                                                    why(r) or "-"], [
+            ("seconds", "Time", "time"), ("tokens_out", "Tokens written", 0),
+            ("reasoning_tokens", "of which thinking", 0),
+            ("tokens_in", "Tokens read (new)", 0),
+            ("tokens_cached", "Tokens read (cached)", 0), *figures,
+            ("write_seconds", "Writing time", "time"), ("read_seconds", "Reading time", "time"),
+            ("tool_seconds", "Commands time", "time"),
+            ("max_context", "Longest conversation", 0),
+            ("turns", "Round trips", 0), ("tool_calls", "Tool calls", 0)])
+        out.append(table(["Task", "Run", "Tests", "Why it failed or stopped", *head], body))
     if c["speed"]:
-        rows = [[
-            r["size"], r["run"], value(r.get("started", "")[11:19]), number(r["seconds"], 1),
-            number(r["prompt_tokens"]), number(r["completion_tokens"]), number(r.get("read_tps")),
-            number(r.get("write_tps"), 1), number(r.get("memory", {}).get("server_vram_gib"), 1),
-            number(r.get("memory", {}).get("server_gpu_shared_gib"), 1),
-            number(r.get("memory", {}).get("ram_used_gib"), 1)] for r in c["speed"]]
-        out.append("### Every speed run\n\n" + table(
-            ["Context", "Run", "At", "Time (s)", "Tokens read", "Tokens written", "Read tok/s", "Write tok/s",
-             "Server GPU memory (GiB)", "Server GPU spill (GiB)", "PC RAM (GiB)"], rows))
-    return folded(f"<b>{when(c)} - {c['label']}</b> (harness: {harness(c)})", "\n\n".join(out))
+        head, body = rows_of(c["speed"], lambda r: [r["size"], r.get("run", f"{r.get('runs', 1)} (median)")], [
+            ("prompt_tokens", "Tokens read", 0), ("completion_tokens", "Tokens written", 0),
+            ("seconds", "Time", "time"), *figures])
+        out.append(table(["Tokens already in the conversation", "Run", *head], body))
+    title = f"{when(c)} · {model(c)} · {engine(c)} · {setting(c, True)}"
+    return f'<a id="{c["id"]}"></a>\n\n<details>\n<summary>{title}</summary>\n\n' + "\n\n".join(out) + "\n\n</details>"
 
 
-def folded(title, body):
-    return f"<details>\n<summary>{title}</summary>\n\n{body}\n\n</details>"
+# ---- writing the two pages
+
+def pages(campaigns):
+    main, lone, planned = organize(campaigns)
+    done = [c for c in campaigns if not c.get("planned")]
+    columns = in_order(r["task"] for c in done if not c.get("older") for r in c["tasks"])
+    last = max((c.get("updated") or c["started"])[:16] for c in done)
+    generated = "Generated by `python bench.py report` from `results/`: do not edit."
+    last = "Last measurement: " + when({"started": last}) + ". "
+    results = ["# Results", last + generated,
+               heading(2, "Summary", "summary"), summary(main + lone, columns, planned, lone),
+               *[section(s, columns) for s in main]]
+    if lone:
+        results += [heading(2, "Models tried before", "older-models"), older_tables(lone)]
+    results += [heading(2, "More", "more"),
+                "- [How to read these figures](HOW_TO_READ.md)\n- [What I conclude from them](ANALYSIS.md)\n"
+                "- [Every session, every run](CAMPAIGNS.md)"]
+    details = ["# Every session, every run", last + generated + " Oldest first. Back to the [results](RESULTS.md).",
+               *[campaign(c) for c in done]]
+    return "\n\n".join(results) + "\n", "\n\n".join(details) + "\n"
 
 
-def in_brief(chosen, campaigns):
-    """One row per chosen setup, from its latest campaign. chosen: (label, setup name, draft) triples."""
-    picked = []
-    for label, name, draft in chosen:
-        found = [c for c in campaigns if c["label"] == label]
-        if found:
-            picked.append((found[-1], name, draft))
-    tasks = list(dict.fromkeys(t for c, _, _ in picked for t in task_names(c)))
-    rows = []
-    for c, name, draft in picked:
-        row = [name, number(c.get("settings", {}).get("context")), draft]
-        for task in tasks:
-            runs = [r for r in c["tasks"] if r["task"] == task]
-            if not runs:
-                row.append("not run")
-                continue
-            solved = sum(r["success"] for r in runs)
-            tests = "" if solved == len(runs) else (
-                f" ({number(statistics.median(r['passed'] for r in runs))}/{runs[0]['total']} tests)")
-            row.append(f"**{solved}/{len(runs)}**{tests}, {number(statistics.median(r['seconds'] for r in runs))} s")
-        at60 = [r for r in c["speed"] if r["size"] == "60K"]
-        for key in ("write_tps", "read_tps"):
-            values = [r[key] for r in at60 if r.get(key) is not None]
-            row.append(number(statistics.median(values)) if values else UNKNOWN)
-        rows.append(row)
-    main = table(["Setup", "Context window", "Draft model", *tasks, "Writes tok/s at 60K", "Reads tok/s at 60K"], rows)
-    return main, per_task(picked, tasks)
-
-
-def tool_time(run):
-    """Time spent running the model's commands. A command still running when the time limit stopped the run has no
-    duration of its own: it then gets what is left after writing and reading."""
-    if run.get("unfinished_tool"):
-        return run["seconds"] - (run.get("write_seconds") or 0) - (run.get("read_seconds") or 0)
-    return run.get("tool_seconds")
-
-
-def per_task(picked, tasks):
-    """For each task and setup: tokens written, round trips, and where the time went."""
-    rows = []
-    for task in tasks:
-        for c, name, _ in picked:
-            runs = [r for r in c["tasks"] if r["task"] == task]
-            if not runs:
-                continue
-            def middle(values):
-                values = [v for v in values if v is not None]
-                return number(statistics.median(values)) if values else UNKNOWN
-            rows.append([
-                task, name, spread([r["tokens_out"] for r in runs]), middle([r["turns"] for r in runs]),
-                middle([r.get("write_seconds") for r in runs]), middle([r.get("read_seconds") for r in runs]),
-                middle([tool_time(r) for r in runs]), middle([r["seconds"] for r in runs])])
-    return table(["Task", "Setup", "Tokens written", "Round trips", "Writing (s)", "Reading (s)", "Commands (s)",
-                  "Total (s)"], rows)
-
-
-BRIEF = re.compile(r"<!-- in-brief\n(.*?)\n-->", re.S)
-
-
-def overview(root, campaigns):
-    """results/overview.md with its "in brief" block replaced by the tables, and the first table alone."""
-    path = root / "results" / "overview.md"
-    if not path.exists():
-        return None, None
-    text = path.read_text(encoding="utf-8").strip()
-    block = BRIEF.search(text)
-    if not block:
-        return text, None
-    chosen = [[x.strip() for x in line.split("|")] for line in block[1].splitlines() if line.strip()]
-    brief, details = in_brief(chosen, campaigns)
-    both = (f"{brief}\n\nTokens written per task (median, minimum-maximum), round trips with the model and where the time "
-            "went (medians, so the parts do not add up exactly to the total). A token is not the same size from one "
-            f"model to another: compare token counts within a model, times across models.\n\n{details}")
-    return text[:block.start()] + both + text[block.end():], brief
-
-
-def study(s):
-    """A note (results/notes/*.json): its own explanation, then its tables of measurements."""
-    where = ", ".join(value(s.get(k)) for k in ("date", "model", "engine", "gpu"))
-    tables = [table(t["columns"], [[value(x) for x in row] for row in t["rows"]]) for t in s["tables"]]
-    return "\n\n".join([f"## {s['title']}", f"{where}.", *s["text"], *tables])
-
-
-def write(root):
-    """Write RESULTS.md, and the summary between the markers of README.md."""
+def write(root, out=None):
     campaigns = load(root / "results")
-    if not campaigns:
+    if not any(not c.get("planned") for c in campaigns):
         raise SystemExit("no results yet")
-    last = max(c.get("updated", c.get("started", "")) for c in campaigns)[:16].replace("T", " ")
-    head = (f"# Results\n\nLast measurement: {value(last)}. Generated by `python bench.py report` from "
-            "`results/`: do not edit. I keep every campaign, folded at the bottom, oldest first.")
-    top, brief = overview(root, campaigns)
-    studies = [study(json.loads(f.read_text(encoding="utf-8")))
-               for f in sorted((root / "results" / "notes").glob("*.json"))]
-    every = folded("Every campaign in two tables (tasks, raw speed)", summary(campaigns))
-    text = "\n\n".join([head, *([top] if top else []), *studies, "## All campaigns", every,
-                        *map(campaign, campaigns)]) + "\n"
-    (root / "RESULTS.md").write_text(text, encoding="utf-8", newline="\n")
-    readme = root / "README.md"
-    begin, end = "<!-- RESULTS -->", "<!-- /RESULTS -->"
-    content = readme.read_text(encoding="utf-8")
-    if begin in content and end in content:
-        block = (f"{begin}\n\nLast measurement: {value(last)}. Every run, with all settings, is in "
-                 f"[RESULTS.md](RESULTS.md).\n\n{brief or summary(campaigns)}\n\n{end}")
-        content = content[:content.index(begin)] + block + content[content.index(end) + len(end):]
-        readme.write_text(content, encoding="utf-8", newline="\n")
+    out = out or root
+    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns)):
+        (out / name).write_text(text, encoding="utf-8", newline="\n")
     return len(campaigns)

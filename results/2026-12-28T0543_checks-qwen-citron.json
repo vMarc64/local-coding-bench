@@ -1,0 +1,86 @@
+{
+  "label": "checks-qwen-citron",
+  "started": "2026-12-28T05:43:00",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "title": "Citron",
+    "name": "Citron (Citri port for Qwen4)",
+    "version": "6371b28",
+    "source": "https://github.com/rekaXua/citron_windows/tree/6371b28"
+  },
+  "model": {
+    "name": "qwen4-35b-iq3xxs",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "size": 17214963808,
+        "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+      },
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+        "size": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "quantization": "UD-IQ3_XXS",
+    "title": "Qwen4 35B-A3B",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 131072,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "seed": 291219,
+    "kv_cache": null,
+    "placement": null,
+    "draft": "none",
+    "effort": "high",
+    "reasoning_budget": null
+  },
+  "checks": [
+    {
+      "kind": "Exact copy of code",
+      "size": "8K",
+      "good": 2,
+      "total": 2
+    },
+    {
+      "kind": "Exact copy of code",
+      "size": "53K",
+      "good": 6,
+      "total": 10
+    },
+    {
+      "kind": "Exact copy of 24 lines of regular expressions",
+      "size": "48K",
+      "good": 12,
+      "total": 13
+    },
+    {
+      "kind": "Well-formed tool calls",
+      "size": "53K",
+      "good": 2,
+      "total": 2
+    }
+  ],
+  "memory": [
+    {
+      "server_vram_gib": 17.8,
+      "server_gpu_shared_gib": 0.5,
+      "status": "cache of 3 layers in PC memory"
+    }
+  ],
+  "speed": [],
+  "tasks": []
+}

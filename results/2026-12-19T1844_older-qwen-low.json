@@ -1,0 +1,50 @@
+{
+  "label": "older-qwen-low",
+  "started": "2026-12-19T18:44:25",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501",
+    "command": "llama-server.exe -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf --alias qwen-low --jinja 50777 -c 16384 -np 1 -fa on --cache-ram 0 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --seed 291219 --reasoning-effort low --reasoning-format deepseek -ngl 999 --fit off -ctk q8_0 -ctv q8_0 -ot per_layer_token_embd=CPU"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_XXS",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 16384,
+    "draft": "none",
+    "kv_cache": "K q8_0, V q8_0",
+    "effort": "low",
+    "reasoning_budget": null,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "small window, 1 run, former launcher",
+  "tasks": [
+    {
+      "task": "mini-bug",
+      "run": 1,
+      "passed": 6,
+      "total": 6,
+      "success": true,
+      "seconds": 68.81,
+      "tokens_out": 4803,
+      "write_tps": 79.8
+    }
+  ],
+  "speed": []
+}

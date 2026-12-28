@@ -1,0 +1,50 @@
+{
+  "label": "older-nano-mx-high",
+  "started": "2026-12-20T13:51:27",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501",
+    "command": "llama-server.exe -m NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf --alias nano-mx-high --jinja 58706 -c 32768 -np 1 -fa on --cache-ram 0 --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.005 --seed 291219 --reasoning-effort high --reasoning-format deepseek --reasoning-budget 4096 --load-mode mmap -b 2048 -ub 2048 --fit on --fit-target 2500 --fit-ctx 32768"
+  },
+  "model": {
+    "title": "NemoChonk Nano 95B",
+    "quantization": "MXFP4",
+    "source": "https://huggingface.co/ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF/blob/main/NemoChonk-Nano-95B-A7B-Preview-MXFP4.gguf"
+  },
+  "settings": {
+    "context": 32768,
+    "draft": "none",
+    "kv_cache": "K f16, V f16",
+    "effort": "high",
+    "reasoning_budget": "4096",
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": 0,
+    "min_p": 0.005
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "small window, 1 run, former launcher",
+  "tasks": [
+    {
+      "task": "mini-bug",
+      "run": 1,
+      "passed": 6,
+      "total": 6,
+      "success": true,
+      "seconds": 314.59,
+      "tokens_out": 2470,
+      "write_tps": 14.9
+    }
+  ],
+  "speed": []
+}

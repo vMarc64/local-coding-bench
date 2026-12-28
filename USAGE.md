@@ -10,13 +10,13 @@ Needs: Git (with Git Bash on Windows), Node 22.19 or later, Python 3.12, Docker 
 npm ci
 python bench.py check      # builds the containers; each untouched project must fail its hidden tests
 python bench.py run --label my-gpu-my-model --base-url http://127.0.0.1:8080/v1 --server-log server.log
-python bench.py report      # writes RESULTS.md and the summary in README.md
+python bench.py report      # writes RESULTS.md and CAMPAIGNS.md from results/
 ```
 
 One `run` command plays everything for one configuration: the speed test 3 times per size, `mini-bug` and
 `pc-swe-openjarvis-465` 3 times, `tb3-bun-sourcemap-leak` 5 times. Expect from one to several hours. Interrupted
 runs resume where they stopped. Each campaign gets its own file, `results/<date>_<label>.json`: a finished one is never
-overwritten, so `RESULTS.md` keeps the history.
+overwritten, so the pages keep the history.
 
 Useful options:
 
@@ -38,12 +38,39 @@ model file checksums on llama.cpp, agent version). Give the rest with `--meta`; 
 
 ```json
 {"hardware": {"gpu": "...", "gpu_driver": "...", "motherboard": "...", "ram": "...", "disks": "..."},
- "engine": {"command": "llama-server -m model.gguf ..."},
- "model": {"quantization": "..."},
+ "engine": {"title": "...", "source": "https://...", "command": "llama-server -m model.gguf ..."},
+ "model": {"title": "...", "quantization": "...", "source": "https://..."},
  "settings": {"kv_cache": "...", "placement": "...", "draft": "...", "effort": "...", "reasoning_budget": 0}}
 ```
 
+`title` is the name shown on the pages, `source` the page of the exact file or version.
+
 To compare your figures with mine, keep the prompts, tasks and limits as they are.
+
+## Adding results
+
+`python bench.py report` reads every `results/*.json` and writes two pages: `RESULTS.md` (figures) and `CAMPAIGNS.md`
+(every session, every run). Nothing else is needed: a new model or engine gets its own section and its own line in the
+summary. `README.md`, `HOW_TO_READ.md` and `ANALYSIS.md` are written by hand; the command never touches them.
+
+One file is one session. `bench.py run` writes it. A measurement made another way is a file written by hand, with the
+same head (`label`, `started`, `hardware`, `engine`, `model`, `settings`) and any of these lists:
+
+| Key | One entry |
+|---|---|
+| `speed` | `size` ("60K"), `run`, `prompt_tokens`, `read_tps`, `write_tps`, `memory`. Only a median left: `runs` instead of `run` |
+| `tasks` | `task`, `run`, `passed`, `total`, `success`, `seconds`, `tokens_out`, `write_tps`, `max_context`; `mark` for a run cut or slowed |
+| `conversations` | in turn: `mode` "turns", `size`, `conversations`, `first_s`, `back_s`, `mixed`; at once: `mode` "together", `size`, `alone_tps`, `both_tps`, `while_reading_tps`, `other_first_s`; or `unsupported` / `refused` with the reason |
+| `memory` | `server_vram_gib`, `server_gpu_shared_gib`, `server_ram_gib`, `status` |
+| `checks` | `kind`, `size`, `good`, `total` (or `count`) |
+
+Optional, for the whole file: `older` (what differs: the file then goes to the "older tests" table and is never added to
+the other figures), `from_notes` (the raw file is lost), `time_unknown` (only the day is shown), `machine` (not my usual
+PC), `result` (shown in the summary when there is no speed), `planned` (a line in the summary, no figures), `kept` (true: the setting I keep, shown in bold; a
+later file with the same setting and `false` ends it).
+
+`python -m unittest discover -s tests` checks the report, with a made-up model added then removed, and every link
+between the pages.
 
 ## Safety
 

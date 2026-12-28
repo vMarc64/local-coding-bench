@@ -1,0 +1,51 @@
+{
+  "label": "older-qwen-11-mtp3-32k",
+  "started": "2026-12-11T12:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13141",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13141"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_XXS",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 32768,
+    "draft": "--spec-type draft-mtp --spec-draft-n-max 3",
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "all on the card"
+  },
+  "time_unknown": true,
+  "older": "256 tokens written, no agent",
+  "speed": [
+    {
+      "size": "<1K",
+      "run": 1,
+      "write_tps": 62.86532767627561
+    },
+    {
+      "size": "<1K",
+      "run": 2,
+      "write_tps": 60.51658379850019
+    },
+    {
+      "size": "<1K",
+      "run": 3,
+      "write_tps": 84.73213348201885
+    },
+    {
+      "size": "<1K",
+      "run": 4,
+      "write_tps": 75.02500097826717
+    }
+  ],
+  "tasks": []
+}

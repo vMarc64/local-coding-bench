@@ -1,0 +1,87 @@
+{
+  "label": "checks-muse-citri",
+  "started": "2026-12-27T17:00:00",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "Citri (third-party engine for this model, Vulkan)",
+    "version": "mldixdev/citri-museglimmer15-rx7900xtx-windows ce85e69, core llama.cpp kazuho 385e30a, built from source without its web page",
+    "command": "citri -e MuseGlimmer15/RX7900XTX -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --disable-vision --listen 127.0.0.1:8095 --reasoning high --seed 291219 --context-size 262144",
+    "title": "Citri",
+    "source": "https://github.com/mldixdev/citri-museglimmer15-rx7900xtx-windows/tree/ce85e69"
+  },
+  "model": {
+    "files": [
+      {
+        "file": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "size": 15686273440,
+        "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+      }
+    ],
+    "quantization": "INT4 Q4_K",
+    "name": "muse-glimmer-30b-q4",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  },
+  "settings": {
+    "context": 262144,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0,
+    "seed": 291219,
+    "draft": "DFlash, set by the engine",
+    "effort": "high",
+    "kv_cache": "4 bits (engine default)"
+  },
+  "time_unknown": true,
+  "checks": [
+    {
+      "kind": "Markers found in the conversation",
+      "size": "52K",
+      "good": 16,
+      "total": 16
+    },
+    {
+      "kind": "Markers found in the conversation",
+      "size": "113K",
+      "good": 30,
+      "total": 32
+    },
+    {
+      "kind": "Markers found in the conversation",
+      "size": "163K",
+      "good": 44,
+      "total": 48
+    },
+    {
+      "kind": "Exact copy of code",
+      "size": "51K",
+      "good": 10,
+      "total": 10
+    },
+    {
+      "kind": "Answers without a broken tool call, private coding tickets",
+      "size": null,
+      "good": 182,
+      "total": 183
+    },
+    {
+      "kind": "Well-formed tool calls, doubtful turns replayed",
+      "size": null,
+      "good": 62,
+      "total": 62
+    }
+  ],
+  "speed": [],
+  "tasks": []
+}

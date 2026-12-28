@@ -1,0 +1,88 @@
+{
+  "label": "older-qwen-iq3s-256k-1",
+  "started": "2026-12-21T05:20:28",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501",
+    "command": "llama-server.exe -m Qwen4-35B-A3B-UD-IQ3_S-00001-of-00002.gguf --alias qwen-iq3s-256k --jinja 58774 -c 262144 -np 1 -fa on --cache-ram 0 --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --seed 291219 --reasoning-effort high --reasoning-format deepseek --reasoning-budget 16384 -ngl 99 --fit off -ctk q4_0 -ctv q4_0 --spec-type draft-mtp --spec-draft-n-max 2"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_S",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_S"
+  },
+  "settings": {
+    "context": 262144,
+    "draft": "--spec-type draft-mtp --spec-draft-n-max 2",
+    "kv_cache": "K q4_0, V q4_0",
+    "effort": "high",
+    "reasoning_budget": "16384",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "thinking limit 16,384, former launcher, other command filter",
+  "tasks": [
+    {
+      "task": "pc-swe-openjarvis-465",
+      "run": 1,
+      "passed": 18,
+      "total": 18,
+      "success": true,
+      "seconds": 616.19,
+      "tokens_out": 19260,
+      "tokens_in": 23410,
+      "tokens_cached": 543004,
+      "max_context": 41490,
+      "turns": 23,
+      "tool_calls": 25,
+      "write_tps": 47.1,
+      "started": "2026-12-21T05:20:28"
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 1,
+      "passed": 0,
+      "total": 36,
+      "success": false,
+      "seconds": 1944.03,
+      "tokens_out": 19179,
+      "tokens_in": 5017,
+      "tokens_cached": 260591,
+      "max_context": 23573,
+      "turns": 18,
+      "tool_calls": 35,
+      "write_tps": 8.5,
+      "started": "2026-12-21T05:53:08"
+    },
+    {
+      "task": "deb-swe-nanobot-4129",
+      "run": 1,
+      "passed": 59,
+      "total": 62,
+      "success": false,
+      "seconds": 771.99,
+      "tokens_out": 23939,
+      "tokens_in": 17941,
+      "tokens_cached": 649051,
+      "max_context": 40708,
+      "turns": 26,
+      "tool_calls": 33,
+      "write_tps": 45.6,
+      "started": "2026-12-21T05:09:20"
+    }
+  ],
+  "speed": []
+}

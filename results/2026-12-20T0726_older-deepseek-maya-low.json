@@ -1,0 +1,44 @@
+{
+  "label": "older-deepseek-maya-low",
+  "started": "2026-12-20T07:26:45",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "Maya",
+    "name": "Maya",
+    "version": "1.2.32",
+    "source": "https://github.com/mw00/project-maya/tree/v1.2.32",
+    "command": "maya.py --config maya-ds4-hip-low.json"
+  },
+  "model": {
+    "title": "DeepSeek V4.1 Flash",
+    "quantization": "UD-IQ1_S",
+    "source": "https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/tree/main/UD-IQ1_S"
+  },
+  "settings": {
+    "context": 16384,
+    "draft": "none",
+    "effort": "low"
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "small window, 1 run, former launcher",
+  "tasks": [
+    {
+      "task": "mini-bug",
+      "run": 1,
+      "passed": 6,
+      "total": 6,
+      "success": true,
+      "seconds": 2730.28,
+      "tokens_out": 3752,
+      "write_tps": 1.6
+    }
+  ],
+  "speed": []
+}

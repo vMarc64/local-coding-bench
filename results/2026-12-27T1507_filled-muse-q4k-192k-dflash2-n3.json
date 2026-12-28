@@ -1,0 +1,112 @@
+{
+  "label": "filled-muse-q4k-192k-dflash2-n3",
+  "started": "2026-12-27T15:07:13",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501",
+    "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 196608 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192 --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngld 99 --spec-type draft-dflash2 --spec-draft-n-max 3"
+  },
+  "model": {
+    "files": [
+      {
+        "file": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "size": 15686273440,
+        "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+      }
+    ],
+    "quantization": "INT4 Q4_K",
+    "name": "muse-glimmer-30b-q4",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  },
+  "settings": {
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 99",
+    "draft": "--model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngld 99 --spec-type draft-dflash2 --spec-draft-n-max 3",
+    "effort": "high",
+    "reasoning_budget": "8192",
+    "context": 196608,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0,
+    "seed": 291219
+  },
+  "speed": [
+    {
+      "size": "60K",
+      "run": 1,
+      "prompt_tokens": 59915,
+      "completion_tokens": 1024,
+      "seconds": 109.45,
+      "read_tps": 658.6,
+      "write_tps": 55.9,
+      "memory": {
+        "ram_used_gib": 20.96,
+        "vram_gib": 19.32,
+        "gpu_shared_gib": 1.85,
+        "server_vram_gib": 17.98,
+        "server_gpu_shared_gib": 1.05,
+        "server_ram_gib": 1.71
+      }
+    },
+    {
+      "size": "60K",
+      "run": 2,
+      "prompt_tokens": 59915,
+      "completion_tokens": 1024,
+      "seconds": 108.16,
+      "read_tps": 654.9,
+      "write_tps": 62.1,
+      "memory": {
+        "ram_used_gib": 20.96,
+        "vram_gib": 19.32,
+        "gpu_shared_gib": 1.85,
+        "server_vram_gib": 17.98,
+        "server_gpu_shared_gib": 1.05,
+        "server_ram_gib": 1.71
+      }
+    },
+    {
+      "size": "60K",
+      "run": 3,
+      "prompt_tokens": 59915,
+      "completion_tokens": 1024,
+      "seconds": 111.7,
+      "read_tps": 634.3,
+      "write_tps": 60.0,
+      "memory": {
+        "ram_used_gib": 20.96,
+        "vram_gib": 19.32,
+        "gpu_shared_gib": 1.85,
+        "server_vram_gib": 17.98,
+        "server_gpu_shared_gib": 1.05,
+        "server_ram_gib": 1.71
+      }
+    },
+    {
+      "size": "120K",
+      "run": 1,
+      "prompt_tokens": 125107,
+      "completion_tokens": 1024,
+      "seconds": 261.52,
+      "read_tps": 519.4,
+      "write_tps": 50.5,
+      "memory": {}
+    }
+  ],
+  "tasks": []
+}

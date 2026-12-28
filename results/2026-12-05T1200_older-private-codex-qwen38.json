@@ -1,0 +1,53 @@
+{
+  "label": "older-private-codex-qwen38",
+  "started": "2026-12-05T12:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13005",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13005"
+  },
+  "model": {
+    "title": "Qwen3.8 27B",
+    "quantization": "UD-Q4_K_S",
+    "source": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/main/Qwen3.8-27B-UD-Q4_K_S.gguf"
+  },
+  "settings": {
+    "context": 65536,
+    "draft": "none",
+    "kv_cache": "K f16, V f16"
+  },
+  "time_unknown": true,
+  "from_notes": true,
+  "harness": {
+    "name": "Codex",
+    "version": "0.172"
+  },
+  "older": "Codex's edit tool worked badly with these models",
+  "tasks": [
+    {
+      "task": "private-tickets",
+      "run": 1,
+      "success": true,
+      "write_tps": 34
+    },
+    {
+      "task": "private-tickets",
+      "run": 2,
+      "success": false,
+      "write_tps": 34
+    },
+    {
+      "task": "private-tickets",
+      "run": 3,
+      "success": false,
+      "write_tps": 34
+    }
+  ],
+  "speed": []
+}

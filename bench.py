@@ -3,7 +3,7 @@
 
     python bench.py check                       # build the containers, no model needed
     python bench.py run --label my-config --base-url http://127.0.0.1:8080/v1
-    python bench.py report                      # write RESULTS.md from results/
+    python bench.py report                      # write RESULTS.md and CAMPAIGNS.md from results/
 """
 import argparse
 import json
@@ -260,8 +260,10 @@ def main():
     run.set_defaults(do=command_run)
     check = commands.add_parser("check", help="build the containers and check the tasks, without any model")
     check.set_defaults(do=command_check)
-    table = commands.add_parser("report", help="write RESULTS.md (and the README summary) from results/")
-    table.set_defaults(do=lambda a: print(f"RESULTS.md written: {report.write(ROOT)} campaigns"))
+    table = commands.add_parser("report", help="write RESULTS.md and CAMPAIGNS.md from results/")
+    table.add_argument("--out", type=Path, help="folder to write them in (default: here)")
+    table.set_defaults(do=lambda a: print(f"RESULTS.md and CAMPAIGNS.md written from "
+                                          f"{report.write(ROOT, a.out)} files"))
     for p in (run, check):
         p.add_argument("--work", default=str(ROOT / "work"), help="downloads and trial folders")
     args = parser.parse_args()

@@ -1,0 +1,72 @@
+{
+  "label": "checks-muse-llama",
+  "started": "2026-12-27T17:30:00",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "llama.cpp (Vulkan)",
+    "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192",
+    "version": "b13501-76559a2ae",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
+  },
+  "model": {
+    "files": [
+      {
+        "file": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+        "size": 15686273440,
+        "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
+      }
+    ],
+    "quantization": "INT4 Q4_K",
+    "name": "muse-glimmer-30b-q4",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  },
+  "settings": {
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 99",
+    "draft": "none",
+    "effort": "high",
+    "reasoning_budget": "8192",
+    "context": 262144,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0,
+    "seed": 291219
+  },
+  "time_unknown": true,
+  "checks": [
+    {
+      "kind": "Markers found in the conversation",
+      "size": "113K",
+      "good": 27,
+      "total": 32
+    },
+    {
+      "kind": "Markers found in the conversation",
+      "size": "163K",
+      "good": 22,
+      "total": 24,
+      "from_notes": true
+    },
+    {
+      "kind": "Exact copy of code",
+      "size": "51K",
+      "good": 10,
+      "total": 10
+    }
+  ],
+  "speed": [],
+  "tasks": []
+}

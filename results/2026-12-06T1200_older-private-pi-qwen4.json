@@ -1,0 +1,64 @@
+{
+  "label": "older-private-pi-qwen4",
+  "started": "2026-12-06T12:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13005",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13005"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_XXS",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 65536,
+    "draft": "none",
+    "kv_cache": "K f16, V f16"
+  },
+  "time_unknown": true,
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "agents in a Linux container",
+  "tasks": [
+    {
+      "task": "private-tickets",
+      "run": 1,
+      "success": false
+    },
+    {
+      "task": "private-tickets",
+      "run": 2,
+      "success": true
+    },
+    {
+      "task": "private-tickets",
+      "run": 3,
+      "success": true
+    },
+    {
+      "task": "private-tickets",
+      "run": 4,
+      "success": false
+    },
+    {
+      "task": "private-tickets",
+      "run": 5,
+      "success": true
+    },
+    {
+      "task": "private-tickets",
+      "run": 6,
+      "success": true
+    }
+  ],
+  "speed": []
+}

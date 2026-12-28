@@ -74,7 +74,9 @@
   "engine": {
     "name": "llama.cpp (Vulkan)",
     "version": "b13501-76559a2ae",
-    "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192 --spec-type ngram-mod --spec-ngram-mod-n-min 0 --spec-ngram-mod-n-max 32"
+    "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192 --spec-type ngram-mod --spec-ngram-mod-n-min 0 --spec-ngram-mod-n-max 32",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
   },
   "model": {
     "name": "muse-glimmer-30b-q4",
@@ -85,7 +87,10 @@
         "sha256": "ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91"
       }
     ],
-    "quantization": "INT4 Q4_K"
+    "quantization": "INT4 Q4_K",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
   },
   "settings": {
     "context": 262144,

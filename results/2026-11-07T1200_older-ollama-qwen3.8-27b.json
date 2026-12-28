@@ -1,0 +1,52 @@
+{
+  "label": "older-ollama-qwen3.8-27b",
+  "started": "2026-11-07T12:00:00",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "Ollama",
+    "name": "Ollama",
+    "source": "https://ollama.com"
+  },
+  "model": {
+    "title": "Qwen3.8 27B",
+    "source": "https://ollama.com/library/qwen3.8:27b"
+  },
+  "settings": {
+    "context": 8192,
+    "draft": "none"
+  },
+  "time_unknown": true,
+  "older": "5 small requests, no agent, no thinking",
+  "speed": [
+    {
+      "size": "<2K",
+      "run": 1,
+      "write_tps": 65.2
+    },
+    {
+      "size": "<2K",
+      "run": 2,
+      "write_tps": 55.9
+    },
+    {
+      "size": "<2K",
+      "run": 3,
+      "write_tps": 42.5
+    },
+    {
+      "size": "<2K",
+      "run": 4,
+      "write_tps": 49.7
+    },
+    {
+      "size": "<2K",
+      "run": 5,
+      "write_tps": 70.0
+    }
+  ],
+  "tasks": []
+}

@@ -1,0 +1,104 @@
+{
+  "label": "neutrino-2-mac",
+  "started": "2026-12-27T14:00:00",
+  "hardware": {
+    "gpu": "Apple M5 Pro",
+    "ram": "24 GB",
+    "os": "macOS 26.6"
+  },
+  "engine": {
+    "title": "fermion-research",
+    "name": "fermion-research",
+    "version": "0.3.42",
+    "source": "https://pypi.org/project/fermion-research/0.3.42/"
+  },
+  "model": {
+    "title": "Neutrino-2",
+    "quantization": "neutrino-2-mac.weights",
+    "source": "https://huggingface.co/FermionResearch/Neutrino-2/blob/main/neutrino-2-mac.weights"
+  },
+  "settings": {
+    "context": 131072,
+    "draft": "none",
+    "temperature": 0.01
+  },
+  "time_unknown": true,
+  "from_notes": true,
+  "machine": "Mac M5 Pro, 24 GB",
+  "speed": [
+    {
+      "size": "2K",
+      "runs": 3,
+      "read_tps": 735,
+      "read_range": [
+        585,
+        758
+      ],
+      "write_tps": 68,
+      "first_token_s": 2.9
+    },
+    {
+      "size": "60K",
+      "runs": 3,
+      "read_tps": 467,
+      "read_range": [
+        465,
+        468
+      ],
+      "write_tps": 54,
+      "first_token_s": 129
+    },
+    {
+      "size": "120K",
+      "runs": 3,
+      "read_tps": 338,
+      "read_range": [
+        338,
+        339
+      ],
+      "write_tps": 46,
+      "first_token_s": 355
+    }
+  ],
+  "memory": [
+    {
+      "server_ram_gib": 5.9,
+      "status": "6.3 GB at most, memory shared by GPU and PC"
+    }
+  ],
+  "conversations": [
+    {
+      "mode": "together",
+      "unsupported": "one answer at a time, the other request waited 12 s"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "Hidden code found, 2K to 120K",
+      "size": null,
+      "good": 12,
+      "total": 12
+    },
+    {
+      "kind": "Facts present, 9 documentation texts in English",
+      "size": null,
+      "good": 162,
+      "total": 165
+    },
+    {
+      "kind": "Facts present, 9 documentation texts in French",
+      "size": null,
+      "good": 160,
+      "total": 165
+    },
+    {
+      "kind": "Wrong or invented facts, 9 documentation texts in English",
+      "count": 0
+    },
+    {
+      "kind": "Wrong or invented facts, 9 documentation texts in French",
+      "count": 2
+    }
+  ],
+  "tasks": []
+}

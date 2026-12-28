@@ -188,7 +188,9 @@
   "engine": {
     "name": "llama.cpp (Vulkan)",
     "version": "b13501-76559a2ae",
-    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096"
+    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
   },
   "model": {
     "name": "qwen4-35b-iq3xxs",
@@ -204,7 +206,9 @@
         "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
       }
     ],
-    "quantization": "UD-IQ3_XXS"
+    "quantization": "UD-IQ3_XXS",
+    "title": "Qwen4 35B-A3B",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
   },
   "settings": {
     "context": 262144,

@@ -1,0 +1,95 @@
+{
+  "label": "older-qwen-128k-q80",
+  "started": "2026-12-08T16:02:56",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "32 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13005",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13005"
+  },
+  "model": {
+    "title": "Qwen4 35B-A3B",
+    "quantization": "UD-IQ3_XXS",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 131072,
+    "draft": "none",
+    "kv_cache": "K q8_0, V q8_0"
+  },
+  "older": "256 tokens written, no agent",
+  "speed": [
+    {
+      "size": "10K",
+      "run": 1,
+      "prompt_tokens": 10000,
+      "read_tps": 2317.4041921378357,
+      "write_tps": 69.00881689119339,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    },
+    {
+      "size": "60K",
+      "run": 1,
+      "prompt_tokens": 60000,
+      "read_tps": 1853.4669996070033,
+      "write_tps": 90.27216526815612,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    },
+    {
+      "size": "10K",
+      "run": 2,
+      "prompt_tokens": 10000,
+      "read_tps": 2893.5838250979045,
+      "write_tps": 92.2510560032646,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    },
+    {
+      "size": "60K",
+      "run": 2,
+      "prompt_tokens": 60000,
+      "read_tps": 1878.6819230250785,
+      "write_tps": 88.77986180283003,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    },
+    {
+      "size": "10K",
+      "run": 3,
+      "prompt_tokens": 10000,
+      "read_tps": 2886.758525247446,
+      "write_tps": 93.91113355157545,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    },
+    {
+      "size": "60K",
+      "run": 3,
+      "prompt_tokens": 60000,
+      "read_tps": 1875.8381479324732,
+      "write_tps": 88.60452049839522,
+      "memory": {
+        "server_vram_gib": 17.864490509033203,
+        "server_gpu_shared_gib": 0.3823509216308594
+      }
+    }
+  ],
+  "tasks": []
+}

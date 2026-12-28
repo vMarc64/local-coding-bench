@@ -1,0 +1,89 @@
+{
+  "label": "older-muse-q4-256k-gpu-1",
+  "started": "2026-12-21T02:26:31",
+  "hardware": {
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "ram": "64 GB DDR4"
+  },
+  "engine": {
+    "title": "llama.cpp",
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501",
+    "command": "llama-server.exe -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --alias muse-q4-256k-gpu --jinja 64936 -c 262144 -np 1 -fa on --cache-ram 0 --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0 --seed 291219 --reasoning-effort high --reasoning-format deepseek --reasoning-budget 16384 -ngl 99 --fit off -ctk q8_0 -ctv q8_0"
+  },
+  "model": {
+    "title": "Muse Glimmer 1.5 30B",
+    "quantization": "INT4 Q4_K",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+  },
+  "settings": {
+    "context": 262144,
+    "draft": "none",
+    "kv_cache": "K q8_0, V q8_0",
+    "effort": "high",
+    "reasoning_budget": "16384",
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0
+  },
+  "harness": {
+    "name": "pi",
+    "version": "1.8.0"
+  },
+  "older": "thinking limit 16,384, former launcher, other command filter",
+  "tasks": [
+    {
+      "task": "pc-swe-openjarvis-465",
+      "run": 1,
+      "passed": 18,
+      "total": 18,
+      "success": true,
+      "seconds": 571.55,
+      "tokens_out": 14675,
+      "tokens_in": 28851,
+      "tokens_cached": 1303738,
+      "max_context": 42679,
+      "turns": 41,
+      "tool_calls": 45,
+      "write_tps": 34.9,
+      "started": "2026-12-21T02:26:31"
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 1,
+      "passed": 36,
+      "total": 36,
+      "success": true,
+      "seconds": 1324.47,
+      "tokens_out": 38163,
+      "tokens_in": 28287,
+      "tokens_cached": 1195396,
+      "max_context": 51768,
+      "turns": 41,
+      "tool_calls": 72,
+      "write_tps": 33.7,
+      "started": "2026-12-21T02:48:52"
+    },
+    {
+      "task": "deb-swe-nanobot-4129",
+      "run": 1,
+      "passed": 59,
+      "total": 62,
+      "success": false,
+      "seconds": 495.99,
+      "tokens_out": 13115,
+      "tokens_in": 34977,
+      "tokens_cached": 789746,
+      "max_context": 47737,
+      "turns": 28,
+      "tool_calls": 29,
+      "write_tps": 36.2,
+      "started": "2026-12-21T02:15:52"
+    }
+  ],
+  "speed": []
+}

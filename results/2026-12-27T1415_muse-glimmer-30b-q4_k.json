@@ -15,7 +15,9 @@
   "engine": {
     "name": "llama.cpp (Vulkan)",
     "command": "llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias muse-glimmer-30b-q4 --top-k 64 --reasoning-budget 8192",
-    "version": "b13501-76559a2ae"
+    "version": "b13501-76559a2ae",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
   },
   "model": {
     "files": [
@@ -26,7 +28,10 @@
       }
     ],
     "quantization": "INT4 Q4_K",
-    "name": "muse-glimmer-30b-q4"
+    "name": "muse-glimmer-30b-q4",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
   },
   "settings": {
     "kv_cache": "K q8_0, V q8_0",
@@ -579,7 +584,8 @@
       },
       "flag": "the model started a script that never ended; the harness has no time limit per command, so the run was only stopped by the task time limit (same rule for every setup)",
       "tool_seconds": 62.1,
-      "unfinished_tool": true
+      "unfinished_tool": true,
+      "mark": "cut at 90 min"
     },
     {
       "task": "tb3-bun-sourcemap-leak",
@@ -667,5 +673,6 @@
       "unfinished_tool": false
     }
   ],
-  "updated": "2026-12-27T22:45:15"
+  "updated": "2026-12-27T22:45:15",
+  "kept": true
 }

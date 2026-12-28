@@ -1,0 +1,11 @@
+{
+  "label": "claude",
+  "planned": true,
+  "started": "2026-12-28",
+  "model": {
+    "title": "Claude"
+  },
+  "engine": {
+    "title": "Anthropic API"
+  }
+}

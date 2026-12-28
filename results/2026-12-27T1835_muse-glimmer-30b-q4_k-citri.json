@@ -627,7 +627,9 @@
   "engine": {
     "name": "Citri (third-party engine for this model, Vulkan)",
     "version": "mldixdev/citri-museglimmer15-rx7900xtx-windows ce85e69, core llama.cpp kazuho 385e30a, built from source without its web page",
-    "command": "citri -e MuseGlimmer15/RX7900XTX -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --disable-vision --listen 127.0.0.1:8095 --reasoning high --seed 291219 --context-size 262144"
+    "command": "citri -e MuseGlimmer15/RX7900XTX -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --disable-vision --listen 127.0.0.1:8095 --reasoning high --seed 291219 --context-size 262144",
+    "title": "Citri",
+    "source": "https://github.com/mldixdev/citri-museglimmer15-rx7900xtx-windows/tree/ce85e69"
   },
   "model": {
     "name": "muse-glimmer-30b-q4",
@@ -643,7 +645,10 @@
         "sha256": "f60ab6dee1087d830cea161e8b9aa0190fe4e1dd857a78caa892aa2664f461d2"
       }
     ],
-    "quantization": "INT4 Q4_K"
+    "quantization": "INT4 Q4_K",
+    "title": "Muse Glimmer 1.5 30B",
+    "source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+    "draft_source": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/blob/main/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
   },
   "settings": {
     "context": 262144,
@@ -653,8 +658,9 @@
     "top_k": 64,
     "min_p": 0.0,
     "seed": 291219,
-    "draft": "DFlash, engine defaults",
-    "effort": "high"
+    "draft": "DFlash, set by the engine",
+    "effort": "high",
+    "kv_cache": "4 bits (engine default)"
   },
   "harness": {
     "name": "pi",
@@ -670,5 +676,6 @@
     "commit": "b259e696a984"
   },
   "updated": "2026-12-27T19:16:32",
-  "finished": true
+  "finished": true,
+  "kept": true
 }
