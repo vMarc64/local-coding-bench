@@ -227,10 +227,12 @@ def run_task(args, server, data, task, number, log, network):
     verdict = task.verify(worktree, cache)
     (trial / "verdict.json").write_text(json.dumps(verdict, indent=2), encoding="utf-8")
     error = outcome.pop("error")
+    # Only the number of hidden checks goes to the results (total - passed). Their names are never shown: they stay
+    # in verdict.json, in the work folder.
     record = {"task": task.id, "run": number, "started": started, **outcome, "had_error": bool(error),
               "error": re.sub(r"(https?://|[A-Za-z]:[/\\]|/(home|Users)/)\S*", "...", error or "")[:200],
               "passed": verdict["passed"], "total": verdict["total"], "success": verdict["success"] and not outcome["broken_tool_calls"],
-              "failed_tests": verdict["failures"], **speeds, **({"memory": memory.peaks} if memory else {})}
+              **speeds, **({"memory": memory.peaks} if memory else {})}
     data["tasks"].append(record)
     save(data)
     keep_trace(data, task, number, trial)
@@ -241,7 +243,7 @@ def run_task(args, server, data, task, number, log, network):
 
 def run_within_quota(args, server, data, task, number, log):
     """One run with my sign-in, the share of the week read before and after. The bench stops for good once its runs
-    have used more than WEEK_LIMIT of the week. The figure is the whole account's: other sessions count too."""
+    have used WEEK_LIMIT of the week. The figure is the whole account's: other sessions count too."""
     work = Path(args.work).resolve()
     ledger = work / "quota.json"
     quota = json.loads(ledger.read_text()) if ledger.exists() else {"spent": 0}
@@ -250,9 +252,9 @@ def run_within_quota(args, server, data, task, number, log):
         quota["spent"] = round(quota["spent"] + max(0, now_used - quota.pop("open")), 4)
 
     def stop_if_over():
-        if quota["spent"] > WEEK_LIMIT:
+        if quota["spent"] >= WEEK_LIMIT:
             sys.exit(f"STOP: the runs of the bench have used {quota['spent'] * 100:.0f} points of my week, "
-                     f"more than {WEEK_LIMIT * 100:.0f}: see {ledger}")
+                     f"the limit is {WEEK_LIMIT * 100:.0f}: see {ledger}")
 
     before = claude.week_used(work / "quota-probe")
     if "open" in quota:  # a run which was cut short: what it used still counts

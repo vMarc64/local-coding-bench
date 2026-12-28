@@ -98,6 +98,9 @@ class Run(unittest.TestCase):
         self.assertGreater(run["first_input_tokens"], 1000)
         for figure in ("seconds", "model_seconds", "tool_seconds", "first_token_s", "max_context", "tokens_out"):
             self.assertIsNotNone(run[figure], figure)
+        # The names of the hidden checks stay in the work folder, never in the results.
+        self.assertNotIn("failed_tests", run)
+        self.assertIn("verdict.json", self.kept(data))
         self.assertIn("claude.jsonl", self.kept(data))
         self.assertFalse((self.folder / "work" / "claude.lock").exists())
         with self.assertRaises(SystemExit):  # one label per agent

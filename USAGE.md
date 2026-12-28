@@ -54,7 +54,9 @@ server, no skills, and the five tools Read, Edit, Write, Glob (it has no `ls`) a
 sets by itself (thinking, effort, compaction) is written with the results.
 
 Recorded for each run, besides what pi records: time in the model and in commands, wait before the first word, size of
-the first message, calls refused. The raw traces stay in `work/traces/`. A figure which cannot be read is left
+the first message, calls refused. The raw traces stay in `work/traces/`. The names of the hidden checks are never
+shown: the results hold only how many passed, the names stay in `work/traces/` (`verdict.json`). A figure
+which cannot be read is left
 "not measured": llama.cpp does not count the thinking tokens apart.
 
 The bench sends no sampling settings: they, and the thinking effort, are part of **your** configuration.
@@ -160,7 +162,8 @@ then run. A run in which a tool ran without the guard's "allow" is thrown away.
 **Network.** Claude Code is meant to talk to your server only, with its optional traffic switched off. The bench does
 not take that on trust: every other request goes to a proxy which refuses it, and on Windows the system's TCP table is
 read every 20 ms for a connection which would not use the proxy. The first attempt stops the bench, and the run is not
-recorded. This is a watch, not a firewall: a connection opened and closed between two readings could escape the second
+recorded. With a remote Docker (`DOCKER_HOST=ssh://...`), one more road is allowed: `ssh.exe`, to that host, on port 22;
+a `tcp://` remote Docker is refused by the watch. This is a watch, not a firewall: a connection opened and closed between two readings could escape the second
 check. No account or sign-in of yours is used, and an Anthropic address is refused as `--base-url`.
 
 The guard was tightened after the published runs: the earlier version let some commands read files outside the trial

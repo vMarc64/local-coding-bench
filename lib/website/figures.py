@@ -72,6 +72,8 @@ class Figures:
         # My ranking and the page of a model are made with pi: another agent only appears in "What I tested".
         mine = [c for c in campaigns if c.get("older") or c.get("planned") or agent(c) in (None, "pi")]
         self.main, self.lone, self.planned = report.organize(mine, self.ranking)
+        self.agents = report.agent_rows(self.main, [c for c in self.done if report.other_agent(c)
+                                                   and not report.with_account(c)])
         self.scale = report.scale_rows(self.main, [c for c in self.done if report.with_account(c)])
         self.tasks = report.in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned")
                                      for r in c["tasks"])

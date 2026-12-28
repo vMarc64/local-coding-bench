@@ -626,6 +626,34 @@ def agent_tables(mine, others, columns):
             "model, server and settings. It is not in my ranking.", *out]
 
 
+def agent_rows(main, others):
+    """[(task, entries)] for the tasks another agent played: for each model and engine, pi then that agent, with the
+    same setting. The same shape as scale_rows, for the charts of the site."""
+    groups = {}
+    for c in others:
+        if c["tasks"]:
+            groups.setdefault((*key(c), agent_name(c)), []).append(c)
+    sections = {key(s.first): s for s in main}
+    out = []
+    for task in in_order(r["task"] for group in groups.values() for c in group for r in c["tasks"]):
+        entries = []
+        for (name, where, who), group in sorted(groups.items()):
+            s, settings = sections.get((name, where)), {config(c) for c in group}
+            if not any(r["task"] == task for c in group for r in c["tasks"]):
+                continue
+            base = [c for c in (s.now if s else []) if config(c) in settings]
+            if not any(r["task"] == task for c in base for r in c["tasks"]):
+                continue  # nothing to put beside: the table of RESULTS.md has it
+            for agent, sessions in (("pi", base), (who, group)):
+                played = [r for c in sessions for r in c["tasks"] if r["task"] == task]
+                entries.append({"model": name, "engine": where, "agent": agent, "section": s, "sessions": sessions,
+                                "effort": sessions[0]["settings"].get("effort"),
+                                "runs": [r for r in played if not cut(r)], "cut": sum(map(cut, played))})
+        if entries:
+            out.append((task, entries))
+    return out
+
+
 # ---- Claude models, beside mine
 
 def tokens_read(run, part=None):
@@ -687,7 +715,7 @@ def account_tables(rows):
             local, runs_ = e["section"] is not None, e["runs"]
             result = ", ".join(x for x in (f"**{solved(runs_)}**" if runs_ else "", cut_note(e)) if x)
             body.append([task_name(task), e["model"], f"{e['engine']}, {e['agent']}" if local else e["agent"],
-                         value(e["effort"]), result or not_measured(), durations([r["seconds"] for r in runs_]),
+                         value(e["effort"]), result or "not run", durations([r["seconds"] for r in runs_]),
                          *[spread(x) or not_measured() for x in (
                              [r.get("tokens_out") for r in runs_], [tokens_read(r) for r in runs_],
                              *[[tokens_read(r, part) for r in runs_] for part in range(3)])],
@@ -849,10 +877,7 @@ def why(run):
     if run.get("broken_tool_calls"):
         reasons.append("tool call written as text")
     if not run["success"] and run.get("total") and run["passed"] < run["total"]:
-        names = [n.split("::")[-1] for n in run.get("failed_tests") or []]
-        shown = ", ".join(names[:4]) + (", ..." if len(names) > 4 else "")
-        count = run["total"] - run["passed"]
-        reasons.append(f"{count} hidden tests failed" + (f" ({shown})" if shown else ""))
+        reasons.append(f"{run['total'] - run['passed']} hidden tests failed")  # never their names
     return "; ".join(reasons)
 
 

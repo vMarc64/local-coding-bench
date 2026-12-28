@@ -1,0 +1,155 @@
+{
+  "label": "opus55-tb3-account",
+  "file": "2026-12-28T1445_opus55-tb3-account.json",
+  "started": "2026-12-28T14:45:36",
+  "speed": [],
+  "tasks": [
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 1,
+      "started": "2026-12-28T14:46:30",
+      "seconds": 211.5,
+      "exit": 0,
+      "model_seconds": 183.7,
+      "tool_seconds": 34.2,
+      "first_token_s": 1.79,
+      "stream_write_tps": 127.7,
+      "reasoning_tokens": 6083,
+      "tokens_cache_written": 40655,
+      "tokens_in": 44,
+      "tokens_cached": 549415,
+      "tokens_out": 18728,
+      "thinking_chars": 428,
+      "turns": 22,
+      "tool_calls": 44,
+      "truncated": 0,
+      "max_context": 41732,
+      "first_input_tokens": 7093,
+      "broken_tool_calls": 0,
+      "refused_calls": 2,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.8098589999999999,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 27,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 2,
+      "started": "2026-12-28T15:07:05",
+      "seconds": 136.7,
+      "exit": 0,
+      "model_seconds": 122.7,
+      "tool_seconds": 16.3,
+      "first_token_s": 1.55,
+      "stream_write_tps": 126.0,
+      "reasoning_tokens": 3696,
+      "tokens_cache_written": 23013,
+      "tokens_in": 24,
+      "tokens_cached": 188999,
+      "tokens_out": 13018,
+      "thinking_chars": 860,
+      "turns": 12,
+      "tool_calls": 25,
+      "truncated": 0,
+      "max_context": 28939,
+      "first_input_tokens": 7093,
+      "broken_tool_calls": 0,
+      "refused_calls": 1,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.48235979999999995,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 32,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 3,
+      "started": "2026-12-28T15:54:12",
+      "seconds": 126.0,
+      "exit": 0,
+      "model_seconds": 111.4,
+      "tool_seconds": 16.8,
+      "first_token_s": 1.73,
+      "stream_write_tps": 123.9,
+      "reasoning_tokens": 3640,
+      "tokens_cache_written": 20891,
+      "tokens_in": 22,
+      "tokens_cached": 161888,
+      "tokens_out": 11673,
+      "thinking_chars": 0,
+      "turns": 11,
+      "tool_calls": 22,
+      "truncated": 0,
+      "max_context": 26909,
+      "first_input_tokens": 7092,
+      "broken_tool_calls": 0,
+      "refused_calls": 1,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.43305360000000004,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 27,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT | driver 32.0.32031.5009"
+  },
+  "engine": {
+    "name": "Anthropic API"
+  },
+  "model": {
+    "name": "claude-opus-5-5",
+    "files": []
+  },
+  "settings": {
+    "effort": "high",
+    "context": 1000000
+  },
+  "harness": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "settings": {
+      "account": true,
+      "effort": "high",
+      "budget_per_run_usd": 8.0,
+      "compaction": "automatic, Claude Code's own",
+      "extensions": "the bench guard only",
+      "context_files": "none",
+      "command_time_limit": "that of the task",
+      "tools": "Bash, Edit, Glob, Read, Write",
+      "network": "not watched: the model is at Anthropic"
+    }
+  },
+  "bench": {
+    "commit": "97c437f20bbb (modified)"
+  },
+  "updated": "2026-12-28T15:56:32",
+  "finished": false
+}

@@ -4,9 +4,11 @@ Two independent eyes, neither needs administrator rights:
   - a proxy on 127.0.0.1 which refuses every request and notes it: the agent is given it as HTTP_PROXY and
     HTTPS_PROXY, with only the model server left out (NO_PROXY);
   - the system TCP table (Windows only), read while the agent runs: a connection of one of its processes which
-    goes anywhere else than this machine or the model server was not sent through the proxy.
+    goes anywhere else than this machine or the model server was not sent through the proxy. One road is left
+    open, to the containers of a remote Docker: ssh.exe, the address of DOCKER_HOST=ssh://..., port 22.
 """
 import ipaddress
+import os
 import socket
 import socketserver
 import sys
@@ -16,8 +18,6 @@ from urllib.parse import urlsplit
 
 WINDOWS = sys.platform == "win32"
 PERIOD = 0.02
-# The road from the relay to the containers, which may be on another computer: not the agent's traffic.
-CONTAINER_PROGRAMS = {"docker.exe", "ssh.exe"}
 EYES = "refusing proxy and TCP table" if WINDOWS else "refusing proxy"
 
 
@@ -109,7 +109,7 @@ def _program(pid):
 
 
 def connections():
-    """(pid, remote address, remote port) of every TCP connection of the machine, listening sockets aside."""
+    """(pid, local port, remote address, remote port) of every TCP connection of the machine, listening sockets aside."""
     for family, row in ((socket.AF_INET, Row4), (socket.AF_INET6, Row6)):
         size = W.DWORD(0)
         IP.GetExtendedTcpTable(None, ctypes.byref(size), False, int(family), 5, 0)  # all, with the owner
@@ -124,7 +124,20 @@ def connections():
             raw = entry.remote.to_bytes(4, "little") if row is Row4 else bytes(entry.remote)
             address = ipaddress.ip_address(raw)
             if not address.is_unspecified:
-                yield entry.pid, str(address), socket.ntohs(entry.remote_port & 0xFFFF)
+                yield (entry.pid, socket.ntohs(entry.local_port & 0xFFFF), str(address),
+                       socket.ntohs(entry.remote_port & 0xFFFF))
+
+
+def _container_host():
+    """Where ssh.exe may go: the address of a remote Docker (DOCKER_HOST=ssh://...), port 22 only."""
+    target = urlsplit(os.environ.get("DOCKER_HOST", ""))
+    if target.scheme != "ssh" or not target.hostname:
+        return set()
+    try:
+        found = socket.getaddrinfo(target.hostname, 22, type=socket.SOCK_STREAM)
+    except OSError:
+        return set()
+    return {(_plain(x[4][0]), 22) for x in found}
 
 
 class Network:
@@ -139,6 +152,8 @@ class Network:
             found = []
         self.server = {(_plain(x[4][0]), self.port) for x in found}
         self.proxy = Proxy()
+        self.containers = _container_host()
+        self._ssh = set()  # connections to the containers already seen held by ssh.exe
         self.outside, self.reached, self.samples = [], set(), 0
         self._stop = self._thread = None
 
@@ -153,6 +168,17 @@ class Network:
         # Windows reads variable names without their case.
         return names if WINDOWS else {**names, **{k.lower(): v for k, v in names.items()}}
 
+    def _to_containers(self, pid, local_port, ip, port):
+        """True for the SSH road to the containers. The name of a process which has just ended cannot be read while
+        its connection is still in the table: it passes only if this very connection was seen held by ssh.exe."""
+        if (ip, port) not in self.containers:
+            return False
+        program = _program(pid)
+        if program == "ssh.exe":
+            self._ssh.add((local_port, ip, port))
+            return True
+        return program == "" and (local_port, ip, port) in self._ssh
+
     def start(self, job, kill):
         """Called once the agent runs; `kill` ends it at once."""
         self.proxy.stop_agent = kill
@@ -165,13 +191,13 @@ class Network:
         def look():
             while not self._stop.wait(PERIOD):
                 mine = {pid for pid in job_processes(job)}
-                for pid, address, port in connections():
+                for pid, local_port, address, port in connections():
                     if pid not in mine:
                         continue
                     ip = _plain(address)
                     if (ip, port) in self.server:
                         self.reached.add(f"{ip}:{port}")
-                    elif not ip.is_loopback and _program(pid) not in CONTAINER_PROGRAMS:
+                    elif not ip.is_loopback and not self._to_containers(pid, local_port, ip, port):
                         self.outside.append(f"connection: {_program(pid) or pid} -> {ip}:{port}")
                         kill()
                         return

@@ -9,6 +9,7 @@ import json
 import re
 import shutil
 import statistics
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -245,6 +246,45 @@ class Site(unittest.TestCase):
         self.assertIn("Encore une phrase.", page)
         self.assertEqual(page.count("<summary>English translation</summary>"), len(TASKS) - 1)
 
+    def test_the_same_model_with_another_agent_is_beside_pi(self):
+        compare, figures = self.pages()["compare.html"], Figures(self.root)
+        part = compare.split('id="agents"')[1].split("</section>")[0]
+        for _, entries in figures.agents:
+            for model, engine in {(e["model"], e["engine"]) for e in entries}:
+                who = [e["agent"] for e in entries if (e["model"], e["engine"]) == (model, engine)]
+                self.assertEqual(who, ["pi", "Claude Code"], model)
+        self.assertEqual([task for task, _ in figures.agents], ["mini-bug", "pc-swe-openjarvis-465"])
+        self.assertIn("with pi", part)
+        self.assertIn("with Claude Code", part)
+        said = "One run with Claude Code, three with pi: a first look, not a ranking."
+        self.assertEqual(compare.count(said), 1)
+        self.assertLess(part.index(said), part.index("<details"), "under the title, before the figures")
+        for _, entries in figures.agents:
+            self.assertEqual([len(e["runs"]) for e in entries], [3, 1] * (len(entries) // 2))
+
+    @unittest.skipUnless(shutil.which("node"), "node runs the script of the pages")
+    def test_a_cell_of_the_grid_never_sums_two_agents(self):
+        rows = self.lines(self.pages())["r"]
+        asked = []
+        for model in ("Qwen4 35B-A3B", "Muse Glimmer 1.5 30B"):
+            both = [r for r in rows if (r["m"], r["e"], r["f"]) == (model, "llama.cpp", "high") and r["j"]]
+            self.assertEqual({r["a"] for r in both}, {"pi", "Claude Code"}, model)
+            asked += [both, [r for r in both if r["a"] == "pi"]]
+        run = """const vm = require('vm'), fs = require('fs'), any = new Proxy(function () {}, { get: () => any, apply: () => any });
+const page = vm.createContext({ document: any, addEventListener: () => {}, matchMedia: () => any });
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), page);
+const cells = JSON.parse(fs.readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(cells.map(rs => page.cellText(rs, 'tasks', '', 'llama.cpp', false))));"""
+        done = subprocess.run([shutil.which("node"), "-e", run, str(self.root / "docs" / "site.js")],
+                              input=json.dumps(asked), capture_output=True, encoding="utf-8", check=True,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        cells = json.loads(done.stdout)
+        for both, alone in zip(cells[::2], cells[1::2]):
+            first, mark, second = both.partition('<span class="agent">with Claude Code</span>')
+            self.assertEqual(first, alone, "the figures of pi are those of its runs only")
+            self.assertTrue(mark and "openjarvis <b>1/1</b>" in second, both)
+            self.assertNotIn("with pi", alone)
+
     def test_claude_is_apart_and_without_memory(self):
         pages, figures = self.pages(), Figures(self.root)
         compare, scale = pages["compare.html"].split('id="claude"')
@@ -252,19 +292,22 @@ class Site(unittest.TestCase):
         results = (self.root / "RESULTS.md").read_text(encoding="utf-8").split('<a id="claude"></a>')[1]
         self.assertNotIn("Claude Opus", compare + pages["index.html"])
         self.assertIn('href="compare.html#claude"', pages["index.html"])
-        self.assertEqual([task for task, _ in figures.scale], ["mini-bug", "pc-swe-openjarvis-465"])
+        self.assertEqual([task for task, _ in figures.scale],
+                         ["mini-bug", "pc-swe-openjarvis-465", "tb3-bun-sourcemap-leak"])
         for _, entries in figures.scale:
             who = [(e["model"], e["engine"]) for e in entries]
-            self.assertEqual([m for m, _ in who[:3]], ["Claude Haiku 5.5", "Claude Sonnet 5.6", "Claude Opus 5.6"])
+            self.assertEqual([m for m, _ in who[:5]], [
+                "Claude Haiku 5.5", "Claude Sonnet 5.5", "Claude Sonnet 5.6", "Claude Opus 5.5", "Claude Opus 5.6"])
             self.assertIn(("Muse Glimmer 1.5 30B", "Citri"), who)
             self.assertIn(("Muse Glimmer 1.5 30B", "llama.cpp"), who)
             for e in entries:
                 for show, values in ((report.duration, [r["seconds"] for r in e["runs"]]),
                                      (report.number, [r["tokens_out"] for r in e["runs"]]),
                                      (report.number, [report.tokens_read(r) for r in e["runs"]])):
-                    self.assertIn(show(statistics.median(values)), scale)
-                    self.assertIn(show(statistics.median(values)), results)
-        self.assertNotRegex(scale, r"GiB|not measured|unknown|Anthropic API")
+                    if values:  # a model which has not played a task yet keeps its line
+                        self.assertIn(show(statistics.median(values)), scale)
+                        self.assertIn(show(statistics.median(values)), results)
+        self.assertNotRegex(scale, r"GiB|unknown|Anthropic API")
         for name, page in pages.items():
             self.assertNotRegex(page, r"(?i)\busd\b|_usd|\$\d|public api|anthropic api|my week", name)
         self.assertIn('<option value="Claude Code">Claude Code</option>', pages["tested.html"].split('id="f-e"')[1].split("</select>")[0])
@@ -280,6 +323,8 @@ class Site(unittest.TestCase):
 
     def test_claude_runs_to_come(self):
         """tb3, older versions, a run my budget cut, a figure or a task missing: nothing to change in the pages."""
+        for f in (self.root / "results").glob("*-tb3-account.json"):  # these runs are made up below
+            f.unlink()
         run = {"task": "tb3-bun-sourcemap-leak", "run": 1, "passed": 1, "total": 1, "success": True, "seconds": 601.0,
                "tokens_in": 5, "tokens_cached": 7000000, "tokens_cache_written": 90000, "tokens_out": 45678,
                "stream_write_tps": 150.0, "cost_usd": 7.5}

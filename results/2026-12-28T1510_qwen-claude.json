@@ -1,0 +1,161 @@
+{
+  "label": "qwen-claude",
+  "file": "2026-12-28T1510_qwen-claude.json",
+  "started": "2026-12-28T15:10:13",
+  "speed": [],
+  "tasks": [
+    {
+      "task": "mini-bug",
+      "run": 1,
+      "started": "2026-12-28T15:11:07",
+      "seconds": 69.4,
+      "exit": 0,
+      "model_seconds": 68.1,
+      "tool_seconds": 1.0,
+      "first_token_s": 2.04,
+      "stream_write_tps": 106.9,
+      "tokens_in": 8719,
+      "tokens_cached": 14479,
+      "tokens_out": 6709,
+      "thinking_chars": 18077,
+      "turns": 4,
+      "tool_calls": 8,
+      "truncated": 0,
+      "max_context": 10986,
+      "first_input_tokens": 3014,
+      "broken_tool_calls": 0,
+      "refused_calls": 0,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "had_error": false,
+      "error": "",
+      "passed": 6,
+      "total": 6,
+      "success": true,
+      "failed_tests": [],
+      "read_tps": 1669.5,
+      "write_tps": 106.9,
+      "read_seconds": 5.2,
+      "write_seconds": 62.7,
+      "memory": {
+        "ram_used_gib": 34.46,
+        "vram_gib": 18.49,
+        "gpu_shared_gib": 1.98,
+        "server_vram_gib": 17.36,
+        "server_gpu_shared_gib": 1.19,
+        "server_ram_gib": 18.37
+      }
+    },
+    {
+      "task": "pc-swe-openjarvis-465",
+      "run": 1,
+      "started": "2026-12-28T15:59:05",
+      "seconds": 888.4,
+      "exit": 0,
+      "model_seconds": 783.4,
+      "tool_seconds": 104.5,
+      "first_token_s": 3.02,
+      "stream_write_tps": 95.0,
+      "tokens_in": 80949,
+      "tokens_cached": 2792194,
+      "tokens_out": 68635,
+      "thinking_chars": 205981,
+      "turns": 54,
+      "tool_calls": 77,
+      "truncated": 0,
+      "max_context": 97563,
+      "first_input_tokens": 5818,
+      "broken_tool_calls": 0,
+      "refused_calls": 4,
+      "unfinished_tool": false,
+      "compactions": 1,
+      "had_error": false,
+      "error": "",
+      "passed": 18,
+      "total": 18,
+      "success": true,
+      "failed_tests": [],
+      "read_tps": 1366.4,
+      "write_tps": 104.5,
+      "read_seconds": 63.1,
+      "write_seconds": 717.8,
+      "memory": {
+        "ram_used_gib": 38.68,
+        "vram_gib": 19.12,
+        "gpu_shared_gib": 2.0,
+        "server_vram_gib": 17.61,
+        "server_gpu_shared_gib": 1.19,
+        "server_ram_gib": 20.94
+      }
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+    "gpu_driver": "AMD Software 26.12.1",
+    "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+    "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+    "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+  },
+  "engine": {
+    "name": "llama.cpp (Vulkan)",
+    "version": "b13501-76559a2ae",
+    "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --load-mode mmap --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2",
+    "title": "llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
+  },
+  "model": {
+    "name": "qwen4-35b-iq3xxs",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+        "size": 17214963808,
+        "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+      },
+      {
+        "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+        "size": 11520258240,
+        "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    ],
+    "quantization": "UD-IQ3_XXS",
+    "title": "Qwen4 35B-A3B",
+    "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+  },
+  "settings": {
+    "context": 131072,
+    "max_output_tokens": 32768,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "seed": 291219,
+    "kv_cache": "K q8_0, V q8_0",
+    "placement": "-ngl 999, -ot per_layer_token_embd=CPU",
+    "draft": "--spec-type draft-mtp --spec-draft-n-max 2",
+    "effort": "high",
+    "reasoning_budget": "4096"
+  },
+  "harness": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "settings": {
+      "compaction": "automatic, from about 23,000 tokens below the window",
+      "extensions": "the bench guard only",
+      "context_files": "none",
+      "command_time_limit": "that of the task",
+      "output_limit": 32768,
+      "temperature": "not sent",
+      "thinking": "adaptive",
+      "effort": "high",
+      "tools": "Bash, Edit, Glob, Read, Write",
+      "network": "nothing tried to leave in the dry run (refusing proxy and TCP table)"
+    }
+  },
+  "bench": {
+    "commit": "97c437f20bbb (modified)"
+  },
+  "updated": "2026-12-28T16:14:03",
+  "finished": true
+}

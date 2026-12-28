@@ -8,6 +8,7 @@ from .figures import LONG, SIZES, agent, effort, gigabytes, is_older, median, on
 from .markdown import BLOB, REPOSITORY, Markdown, esc
 from .prompts import Prompts
 
+NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 METRICS = (("write", "Writing"), ("read", "Reading"), ("wait", "First wait"))
 
 
@@ -70,7 +71,8 @@ class Views:
     def _addresses(self, results):
         """Where each anchor of RESULTS.md is on the site."""
         pages = {a: f"{BLOB}RESULTS.md#{a}" for a in re.findall(r'<a id="([^"]+)"></a>', results)}
-        pages.update({"summary": "index.html", "older-models": "older-models.html", "claude": "compare.html#claude"})
+        pages.update({"summary": "index.html", "older-models": "older-models.html", "claude": "compare.html#claude",
+                      "agents": "compare.html#agents"})
         for s in self.f.main:
             pages[s.id] = s.id + ".html"
             for a in re.findall(r'<a id="([^"]+)"></a>', report.section(s, self.f.tasks)):
@@ -358,8 +360,12 @@ class Views:
             f'<p class="note">{f"Not measured: {rest}." if rest else ""}{other}</p></section>')
 
     def _scale_row(self, e, values, top, show, below="", empty=None):
-        """One line of "Claude, for scale": the median, then the range. Claude has no colour of its own."""
-        if e["section"]:
+        """One line of "Claude, for scale" or "pi and Claude Code": the median, then the range. Claude, and another
+        agent than pi, have no colour of their own."""
+        if e.get("paired") and e["section"]:
+            who = f'<a class="who" href="{e["section"].id}.html">{self.name(e["section"])} <span>with {esc(e["agent"])}</span>'
+            colour = self.f.colour(e["section"]) if e["agent"] == "pi" else 0
+        elif e["section"]:
             who, colour = f'<a class="who" href="{e["section"].id}.html">{self.name(e["section"])}', self.f.colour(e["section"])
         else:
             who = (f'<a class="who" href="tested.html?model={report.slug(e["model"])}">{esc(e["model"])} '
@@ -373,10 +379,10 @@ class Views:
         return self.row(who, colour, middle, top, show(middle), "\n".join(x for x in (f"{show(middle)}, median", span, f"with {e['agent']}") if x),
                         f'<div class="sub">{below}<span>{span}</span></div>' if below or span else "")
 
-    def _claude(self):
-        """Apart from my models and never in my ranking: another program, on another machine."""
-        f, out = self.f, ""
-        if not f.scale:
+    def _apart(self, rows):
+        """Task by task, time and tokens: the boxes of "Claude, for scale" and of "pi and Claude Code"."""
+        out = ""
+        if not rows:
             return ""
 
         def result(e):
@@ -387,7 +393,7 @@ class Views:
             ("Time", "median", report.duration, lambda r: r["seconds"], result),
             ("Tokens written", "median", report.number, lambda r: r.get("tokens_out"), None),
             ("Tokens read", "in all, median", report.number, report.tokens_read, None))
-        for task, entries in f.scale:
+        for task, entries in rows:
             boxes = ""
             for title, what, show, value, below in columns:
                 lines = [(e, [x for x in map(value, e["runs"]) if x is not None]) for e in entries]
@@ -398,6 +404,13 @@ class Views:
             # All open: without JavaScript nothing is hidden. On a narrow screen site.js keeps the first one only.
             out += (f'<details class="fold task" open><summary><h3>{esc(report.TASKS.get(task, (task,))[0])}</h3></summary>'
                     f'<div class="three scale3">{boxes}</div></details>')
+        return out
+
+    def _claude(self):
+        """Apart from my models and never in my ranking: another program, on another machine."""
+        out = self._apart(self.f.scale)
+        if not out:
+            return ""
         return (
             '<section class="sec" id="claude"><div class="head"><div><h2>Claude, for scale</h2><p>Claude Code for them, '
             'pi for my local models: not the same program, so this is not a ranking.</p></div></div>'
@@ -405,8 +418,27 @@ class Views:
             f'{term("Tokens read", "tokens-read")} count the whole conversation again at each round trip, cache included. '
             f'<a href="{BLOB}RESULTS.md#claude">The same figures as text, with the part of the cache</a></p></section>')
 
+    def _agents(self):
+        """The same model with another program than pi: apart too."""
+        out = self._apart([(task, [{**e, "paired": True} for e in entries]) for task, entries in self.f.agents])
+        if not out:
+            return ""
+        # How many runs each agent had, counted from the results: the sentence stays true when they change.
+        said = []
+        for who in sorted({e["agent"] for _, entries in self.f.agents for e in entries}, key=lambda a: a == "pi"):
+            counts = sorted({len(e["runs"]) for _, entries in self.f.agents for e in entries if e["agent"] == who})
+            low, high = (NUMBERS[n] if n < len(NUMBERS) else str(n) for n in (counts[0], counts[-1]))
+            number = low if low == high else f"{low} to {high}"
+            said.append(f"{number} {'' if said else 'run ' if counts == [1] else 'runs '}with {who}")
+        said = ", ".join(said)
+        return (
+            '<section class="sec" id="agents"><div class="head"><div><h2>pi and Claude Code</h2><p>Same model, '
+            f'server and settings. {said[0].upper()}{said[1:]}: a first look, not a ranking.</p></div></div>'
+            f'<div>{out}</div><p class="note">'
+            f'<a href="{BLOB}RESULTS.md#agents">The same figures as text, with the tests passed</a></p></section>')
+
     def compare(self):
-        return (f'<main class="wrap"><h1>Compare</h1>{self._speed()}{self._tasks()}{self._memory()}{self._claude()}'
+        return (f'<main class="wrap"><h1>Compare</h1>{self._speed()}{self._tasks()}{self._memory()}{self._agents()}{self._claude()}'
                 "</main>")
 
     # ---- what I tested

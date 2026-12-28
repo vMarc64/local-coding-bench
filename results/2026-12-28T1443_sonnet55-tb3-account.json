@@ -1,0 +1,155 @@
+{
+  "label": "sonnet55-tb3-account",
+  "file": "2026-12-28T1443_sonnet55-tb3-account.json",
+  "started": "2026-12-28T14:43:16",
+  "speed": [],
+  "tasks": [
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 1,
+      "started": "2026-12-28T14:44:11",
+      "seconds": 70.5,
+      "exit": 0,
+      "model_seconds": 48.6,
+      "tool_seconds": 24.8,
+      "first_token_s": 0.75,
+      "stream_write_tps": 181.3,
+      "reasoning_tokens": 1414,
+      "tokens_cache_written": 19695,
+      "tokens_in": 22,
+      "tokens_cached": 126128,
+      "tokens_out": 7125,
+      "thinking_chars": 0,
+      "turns": 11,
+      "tool_calls": 25,
+      "truncated": 0,
+      "max_context": 20702,
+      "first_input_tokens": 7024,
+      "broken_tool_calls": 0,
+      "refused_calls": 3,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.16268680000000002,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-sonnet-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 27,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 2,
+      "started": "2026-12-28T15:04:48",
+      "seconds": 68.2,
+      "exit": 0,
+      "model_seconds": 61.4,
+      "tool_seconds": 8.6,
+      "first_token_s": 0.9,
+      "stream_write_tps": 163.0,
+      "reasoning_tokens": 3189,
+      "tokens_cache_written": 16390,
+      "tokens_in": 16,
+      "tokens_cached": 92565,
+      "tokens_out": 8874,
+      "thinking_chars": 0,
+      "turns": 8,
+      "tool_calls": 18,
+      "truncated": 0,
+      "max_context": 22148,
+      "first_input_tokens": 7026,
+      "broken_tool_calls": 0,
+      "refused_calls": 2,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.16358849999999997,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-sonnet-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 27,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 3,
+      "started": "2026-12-28T15:52:10",
+      "seconds": 52.3,
+      "exit": 0,
+      "model_seconds": 44.8,
+      "tool_seconds": 8.9,
+      "first_token_s": 0.94,
+      "stream_write_tps": 165.8,
+      "reasoning_tokens": 1783,
+      "tokens_cache_written": 13480,
+      "tokens_in": 18,
+      "tokens_cached": 96594,
+      "tokens_out": 6009,
+      "thinking_chars": 0,
+      "turns": 9,
+      "tool_calls": 17,
+      "truncated": 0,
+      "max_context": 19134,
+      "first_input_tokens": 7024,
+      "broken_tool_calls": 0,
+      "refused_calls": 2,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 0.1237054,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-sonnet-5-5"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 27,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT | driver 32.0.32031.5009"
+  },
+  "engine": {
+    "name": "Anthropic API"
+  },
+  "model": {
+    "name": "claude-sonnet-5-5",
+    "files": []
+  },
+  "settings": {
+    "effort": "high",
+    "context": 1000000
+  },
+  "harness": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "settings": {
+      "account": true,
+      "effort": "high",
+      "budget_per_run_usd": 8.0,
+      "compaction": "automatic, Claude Code's own",
+      "extensions": "the bench guard only",
+      "context_files": "none",
+      "command_time_limit": "that of the task",
+      "tools": "Bash, Edit, Glob, Read, Write",
+      "network": "not watched: the model is at Anthropic"
+    }
+  },
+  "bench": {
+    "commit": "97c437f20bbb (modified)"
+  },
+  "updated": "2026-12-28T15:53:16",
+  "finished": false
+}

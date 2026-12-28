@@ -41,9 +41,10 @@ class Report(unittest.TestCase):
             (self.root / name).write_text("by hand", encoding="utf-8")
 
     def without_my_account_runs(self):
-        """For the tests which add their own runs of another agent and count the rows."""
-        for f in (self.root / "results").glob("*-account.json"):
-            f.unlink()
+        """For the tests which add their own runs of another agent and count the rows: also those against my server."""
+        for pattern in ("*-account.json", "*-claude.json"):
+            for f in (self.root / "results").glob(pattern):
+                f.unlink()
 
     def pages(self):
         report.write(self.root)

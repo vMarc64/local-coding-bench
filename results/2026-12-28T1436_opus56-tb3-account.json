@@ -1,0 +1,155 @@
+{
+  "label": "opus56-tb3-account",
+  "file": "2026-12-28T1436_opus56-tb3-account.json",
+  "started": "2026-12-28T14:36:20",
+  "speed": [],
+  "tasks": [
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 1,
+      "started": "2026-12-28T14:37:17",
+      "seconds": 345.4,
+      "exit": 0,
+      "model_seconds": 290.9,
+      "tool_seconds": 64.7,
+      "first_token_s": 0.76,
+      "stream_write_tps": 124.6,
+      "reasoning_tokens": 17773,
+      "tokens_cache_written": 59140,
+      "tokens_in": 30,
+      "tokens_cached": 424082,
+      "tokens_out": 34956,
+      "thinking_chars": 343,
+      "turns": 15,
+      "tool_calls": 47,
+      "truncated": 0,
+      "max_context": 59983,
+      "first_input_tokens": 6976,
+      "broken_tool_calls": 0,
+      "refused_calls": 4,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 1.2571764,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-6"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 28,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 2,
+      "started": "2026-12-28T14:59:05",
+      "seconds": 274.5,
+      "exit": 0,
+      "model_seconds": 243.2,
+      "tool_seconds": 43.4,
+      "first_token_s": 0.88,
+      "stream_write_tps": 126.5,
+      "reasoning_tokens": 13907,
+      "tokens_cache_written": 50870,
+      "tokens_in": 24,
+      "tokens_cached": 314826,
+      "tokens_out": 29062,
+      "thinking_chars": 122,
+      "turns": 12,
+      "tool_calls": 46,
+      "truncated": 0,
+      "max_context": 57283,
+      "first_input_tokens": 6976,
+      "broken_tool_calls": 0,
+      "refused_calls": 3,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 1.0512612,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-6"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 31,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    },
+    {
+      "task": "tb3-bun-sourcemap-leak",
+      "run": 3,
+      "started": "2026-12-28T15:46:00",
+      "seconds": 298.9,
+      "exit": 0,
+      "model_seconds": 261.1,
+      "tool_seconds": 49.7,
+      "first_token_s": 0.92,
+      "stream_write_tps": 128.9,
+      "reasoning_tokens": 15574,
+      "tokens_cache_written": 65113,
+      "tokens_in": 28,
+      "tokens_cached": 495480,
+      "tokens_out": 31291,
+      "thinking_chars": 1363,
+      "turns": 14,
+      "tool_calls": 56,
+      "truncated": 0,
+      "max_context": 70755,
+      "first_input_tokens": 6976,
+      "broken_tool_calls": 0,
+      "refused_calls": 2,
+      "unfinished_tool": false,
+      "compactions": 0,
+      "cost_usd": 1.2459319999999998,
+      "context_window": 1000000,
+      "model_answered": [
+        "claude-opus-5-6"
+      ],
+      "had_error": false,
+      "error": "",
+      "passed": 33,
+      "total": 36,
+      "success": false,
+      "week_share": 0
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+    "gpu": "AMD Radeon RX 7900 XT | driver 32.0.32031.5009"
+  },
+  "engine": {
+    "name": "Anthropic API"
+  },
+  "model": {
+    "name": "claude-opus-5-6",
+    "files": []
+  },
+  "settings": {
+    "effort": "high",
+    "context": 1000000
+  },
+  "harness": {
+    "name": "claude-code",
+    "version": "2.1.352",
+    "settings": {
+      "account": true,
+      "effort": "high",
+      "budget_per_run_usd": 8.0,
+      "compaction": "automatic, Claude Code's own",
+      "extensions": "the bench guard only",
+      "context_files": "none",
+      "command_time_limit": "that of the task",
+      "tools": "Bash, Edit, Glob, Read, Write",
+      "network": "not watched: the model is at Anthropic"
+    }
+  },
+  "bench": {
+    "commit": "97c437f20bbb (modified)"
+  },
+  "updated": "2026-12-28T15:51:13",
+  "finished": false
+}

@@ -119,7 +119,7 @@ function again(box, rows, state) {
   const N = 4, W = 190, H = 46;
   $('.ag', box).innerHTML = (state.all ? list : list.slice(0, N)).map(g => {
     let c = ''; if (g.dated) { const a = g.v[0].x, z = g.v.at(-1).x, X = t => 8 + (W - 16) * (t - a) / (z - a || 1), Y = v => 8 + (H - 16) * (1 - v / g.max); c = `<svg width="${W}" height="${H}" aria-hidden="true"><path d="M4 ${H - 4}H${W - 4}" stroke="var(--line2)"/><path d="${g.v.map((q, i) => (i ? 'L' : 'M') + X(q.x) + ' ' + Y(q.v)).join('')}" fill="none" stroke="var(--ink3)" stroke-width="1.5"/>${g.v.map(q => `<circle cx="${X(q.x)}" cy="${Y(q.v)}" r="4" fill="var(--ink)"/>`).join('')}</svg>` }
-    return `<div class="agr"><div>${state.one ? `<b>${esc([g.r.w, g.r.d].filter(Boolean).join(', '))}</b><small>${esc([g.unit || g.r.f === 'not noted' ? '' : 'effort ' + g.r.f, g.r.o ? 'older tests' : ''].filter(Boolean).join(', '))}</small>` : `<b>${esc(g.r.m)}</b> <span class="g">${esc(g.r.e)}</span><small>${esc([g.r.w, g.r.d, g.unit || g.r.f === 'not noted' ? '' : 'effort ' + g.r.f].filter(Boolean).join(', '))}${g.r.o ? ', older tests' : ''}</small>`}</div><div><span>${esc(g.test)}</span><small>${g.unit || 'median'}</small></div><div class="agc">${c || '<small>order not noted</small>'}</div><ol>${g.v.map(q => `<li${q.n > 1 && q.lo !== q.hi ? ` data-tip="${f(q.lo, g.unit)} to ${f(q.hi, g.unit)}\n${plural(q.n, 'run')} in this session"` : ''}><b>${f(q.v, g.unit)}</b>${q.ok ? ` <span class="g">solved ${q.ok}</span>` : ''}<small>${q.t}</small></li>`).join('')}</ol><div class="agd"><b>${g.dated ? pct(g.v[0].v, g.v.at(-1).v) : f(g.min, g.unit) + ' to ' + f(g.max, g.unit)}</b><small>${g.dated ? 'last against first' : 'lowest and highest'}</small></div>${g.r.y[g.test] ? `<p class="agy">${esc(g.r.y[g.test])}</p>` : ''}</div>`
+    return `<div class="agr"><div>${state.one ? `<b>${esc([g.r.w, g.r.d].filter(Boolean).join(', '))}</b><small>${esc([g.unit || g.r.f === 'not noted' ? '' : 'effort ' + g.r.f, g.r.a && g.r.a !== 'pi' && g.r.a !== g.r.e ? 'with ' + g.r.a : '', g.r.o ? 'older tests' : ''].filter(Boolean).join(', '))}</small>` : `<b>${esc(g.r.m)}</b> <span class="g">${esc(g.r.e)}</span><small>${esc([g.r.w, g.r.d, g.unit || g.r.f === 'not noted' ? '' : 'effort ' + g.r.f, g.r.a && g.r.a !== 'pi' && g.r.a !== g.r.e ? 'with ' + g.r.a : ''].filter(Boolean).join(', '))}${g.r.o ? ', older tests' : ''}</small>`}</div><div><span>${esc(g.test)}</span><small>${g.unit || 'median'}</small></div><div class="agc">${c || '<small>order not noted</small>'}</div><ol>${g.v.map(q => `<li${q.n > 1 && q.lo !== q.hi ? ` data-tip="${f(q.lo, g.unit)} to ${f(q.hi, g.unit)}\n${plural(q.n, 'run')} in this session"` : ''}><b>${f(q.v, g.unit)}</b>${q.ok ? ` <span class="g">solved ${q.ok}</span>` : ''}<small>${q.t}</small></li>`).join('')}</ol><div class="agd"><b>${g.dated ? pct(g.v[0].v, g.v.at(-1).v) : f(g.min, g.unit) + ' to ' + f(g.max, g.unit)}</b><small>${g.dated ? 'last against first' : 'lowest and highest'}</small></div>${g.r.y[g.test] ? `<p class="agy">${esc(g.r.y[g.test])}</p>` : ''}</div>`
   }).join('');
   const more = $('.agm', box); more.hidden = list.length <= N; more.textContent = state.all ? 'Show fewer' : `Show all ${list.length}`; more.onclick = () => { state.all = !state.all; again(box, rows, state) };
 }
@@ -152,6 +152,30 @@ function spy() {
 addEventListener('scroll', () => requestAnimationFrame(spy), { passive: true }); addEventListener('resize', spy);
 document.addEventListener('click', e => { const a = e.target.closest('.docside a'); if (!a) return; chosen = a.hash.slice(1); if (innerWidth <= 1000) a.closest('details').open = false; requestAnimationFrame(spy) });
 
+const span = (v, f) => { const lo = Math.min(...v), hi = Math.max(...v); return f(lo) === f(hi) ? f(lo) : f(lo) + ' to ' + f(hi) }, round = v => v < 9.95 ? v.toFixed(1) : Math.round(v).toLocaleString('en');
+
+/* What one cell of the grid says of its sessions. Two agents are never summed in one figure: pi first and not named,
+   then each other agent under its name, unless the column or the row (`said`) already says it. In the speed view there is
+   no agent. */
+function cellText(rs, view, z, engine, by) {
+  const current = rs.filter(r => !r.o), use = current.length ? current : rs, speed = view === 'speed', of = (list, a) => speed ? list : list.filter(r => r.a === a);
+  const agents = speed ? [''] : [...new Set(use.map(r => r.a))].sort((a, b) => (a !== 'pi') - (b !== 'pi') || a.localeCompare(b));
+  const groups = agents.map(a => {
+    const mine = of(use, a), older = of(rs, a).length - mine.length, last = of(rs, a).map(r => r.t).sort().at(-1); let text;
+    if (speed) {
+      const g = i => mine.map(r => r.s[z][i]).filter(Boolean), w = g(0), r = g(4), f = g(5);
+      text = (w.length ? `<span><b>${span(w, round)}</b> tok/s</span>` : '') + (r.length ? `<span class="d">reads ${span(r, round)}</span>` : '') + (f.length ? `<span class="d">waits ${span(f, dur)}</span>` : '');
+    } else {
+      const t = {}; mine.forEach(r => Object.entries(r.j).forEach(([k, q]) => { const x = t[k] ??= [0, 0, []]; x[0] += q[0]; x[1] += q[1]; if (q[2]) x[2].push(q[2]) }));
+      text = Object.entries(t).map(([k, [a, b, s]]) => `<span>${esc(k)} <b>${a}/${b}</b>${s.length ? ` <span class="g tm">${span(s, dur)}</span>` : ''}</span>`).join('');
+    }
+    const name = a && a !== 'pi' && a !== engine && by !== 'a' ? `<span class="agent">with ${esc(a)}</span>` : '';
+    return `${name}${text}<span class="d">${current.length ? plural(mine.length, 'session') + (older ? `, ${older} older` : '') : plural(mine.length, 'older test')}, <span class="nw">last ${last.slice(0, 10)}</span></span>`;
+  }).join('');
+  const unshown = speed ? 0 : rs.filter(r => !agents.includes(r.a)).length;
+  return groups + (unshown ? `<span class="d">${plural(unshown, 'older test')} with another agent</span>` : '');
+}
+
 /* Two views, never mixed: the coding tasks, done by an agent, and the speed tests, sent straight to the model. */
 function tested(box, search) {
   const D = JSON.parse($('#lines').textContent), KEYS = { tasks: ['f', 'm', 'e', 'a', 'w', 'k'], speed: ['m', 'e', 'z', 'w', 'k'] }, URLKEY = { f: 'effort', m: 'model', e: 'engine', a: 'agent', w: 'window', k: 'draft', z: 'size' };
@@ -171,21 +195,13 @@ function tested(box, search) {
     const q = { ...S, ...o }; if (only(o)) return only(o); if (soon(o)) return 'to come'; if (view === 'tasks') return 'not tested yet';
     if (q.w && parseInt(q.z) > parseInt(q.w)) return 'does not fit in this window'; const why = !q.w && !q.k && D.gap[q.m + '|' + q.e]?.[q.z]; return (why !== 'not measured' && why) || (R.some(r => r.m === q.m && r.e === q.e) && !R.some(r => r.m === q.m && r.e === q.e && D.z.some(z => z in r.s)) ? 'only texts under 2K' : 'not measured');
   };
-  const span = (v, f) => { const lo = Math.min(...v), hi = Math.max(...v); return f(lo) === f(hi) ? f(lo) : f(lo) + ' to ' + f(hi) }, round = v => v < 9.95 ? v.toFixed(1) : Math.round(v).toLocaleString('en');
-  const cell = (o, h) => {
+  const cell = (o, h, by) => {
     const rs = find(o), d = `data-h="${esc(h)}" data-o="${esc(JSON.stringify(o))}"`;
     if (!rs.length && o.f === 'not noted') return '<span class="cell na"></span>';
     if (!rs.length) return `<button type="button" class="cell no" ${d}>${esc(hole(o))}</button>`;
-    const now = rs.filter(r => !r.o), use = now.length ? now : rs; let text;
-    if (view === 'speed') {
-      const g = i => use.map(r => r.s[o.z][i]).filter(Boolean), w = g(0), r = g(4), f = g(5);
-      text = (w.length ? `<span><b>${span(w, round)}</b> tok/s</span>` : '') + (r.length ? `<span class="d">reads ${span(r, round)}</span>` : '') + (f.length ? `<span class="d">waits ${span(f, dur)}</span>` : '');
-    } else {
-      const t = {}; use.forEach(r => Object.entries(r.j).forEach(([k, q]) => { const x = t[k] ??= [0, 0, []]; x[0] += q[0]; x[1] += q[1]; if (q[2]) x[2].push(q[2]) }));
-      text = Object.entries(t).map(([k, [a, b, s]]) => `<span>${esc(k)} <b>${a}/${b}</b>${s.length ? ` <span class="g tm">${span(s, dur)}</span>` : ''}</span>`).join('');
-    }
-    return `<button type="button" class="cell ${now.length ? '' : 'old'}" ${d}>${text}<span class="d">${now.length ? plural(now.length, 'session') + (rs.length > now.length ? `, ${rs.length - now.length} older` : '') : plural(rs.length, 'older test')}, <span class="nw">last ${last(rs).slice(0, 10)}</span></span></button>`;
+    return `<button type="button" class="cell ${rs.some(r => !r.o) ? '' : 'old'}" ${d}>${cellText(rs, view, o.z, o.e, by)}</button>`;
   };
+  const agentsOf = rs => view === 'speed' ? '' : [...new Set(rs.map(r => r.a))].filter(a => a !== 'pi').map(a => `, ${rs.filter(r => r.a === a).length} with ${a}`).join('');
   const draw = () => {
     const speed = view === 'speed', chosen = $('[name=by]:checked', box), by = speed ? 'z' : chosen.value, any = K.some(k => S[k]), cols = { f: D.f, a: D.a, w: D.w, z: D.z }[by].filter(c => !S[by] || c === S[by]);
     $$('[name=f]', box).forEach(x => x.checked = x.value === S.f); Object.keys(S).forEach(k => { if (k === 'f') return; const e = $('#f-' + k); e.value = S[k]; e.sync?.(); e.closest('.pill').hidden = !K.includes(k) }); sort.sync?.(); $('#clear').hidden = !any; $('#short').hidden = any;
@@ -195,14 +211,14 @@ function tested(box, search) {
     const grid = $('.grid', box); grid.style.minWidth = cols.length > 6 && innerWidth > 760 ? cols.length * 150 + 200 + 'px' : '';
     grid.innerHTML = `<div class="gr hd" style="--n:${cols.length}"><span></span>${cols.map(c => `<span class="h">${esc(c)}${D.soon.a.includes(c) ? ' (to come)' : ''}</span>`).join('')}</div>` + rows.map(([m, e]) => {
       const miss = {}; cols.forEach(c => { const o = { m, e, [by]: c }; if (c !== 'not noted' && !find(o).length) (miss[hole(o)] ??= []).push(c) });
-      return `<div class="gr" style="--n:${cols.length}"><div class="nm"><b>${esc(m)}</b> <span>${esc(e)}</span></div>${cols.map(c => cell({ m, e, [by]: c }, c)).join('')}${Object.entries(miss).map(([k, v]) => `<div class="miss">${esc(k[0].toUpperCase() + k.slice(1))}${v.length < cols.length ? ': ' + v.map(esc).join(', ') : ''}</div>`).join('')}</div>`
+      return `<div class="gr" style="--n:${cols.length}"><div class="nm"><b>${esc(m)}</b> <span>${esc(e)}</span></div>${cols.map(c => cell({ m, e, [by]: c }, c, by)).join('')}${Object.entries(miss).map(([k, v]) => `<div class="miss">${esc(k[0].toUpperCase() + k.slice(1))}${v.length < cols.length ? ': ' + v.map(esc).join(', ') : ''}</div>`).join('')}</div>`
     }).join('');
     const rs = find({}), a = $('.ans', box), what = speed ? 'speed test' : 'session'; let head, line; a.classList.toggle('no', !rs.length);
     if (!any) { head = `${plural(R.length, 'session')} with ${speed ? 'a speed test' : 'coding tasks'}, ${settings(R)} settings`; line = (speed ? '' : D.f.map(f => `${f === 'not noted' ? 'effort not noted' : f}: ${R.filter(r => r.f === f).length}`).join(' · ') + '. ') + `Last one: ${last(R)}.` }
     else if (!rs.length) {
       const near = K.filter(k => S[k]).map(k => [k, find({ [k]: '' }).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1])[0], other = { f: 'another effort', m: 'another model', e: 'another engine', a: 'another agent', w: 'another window', k: 'another draft', z: 'another size' }, h = hole({});
       head = h[0].toUpperCase() + h.slice(1) + ': ' + words(S); line = K.filter(k => S[k]).length < 2 && soon({}) ? 'I plan it, there is no figure yet.' : near ? `The closest I have: the same with ${other[near[0]]}, ${plural(near[1], what)}.` : 'I have nothing close to it.'
-    } else { const old = rs.filter(r => r.o).length; head = 'Tested: ' + words(S); line = `${plural(rs.length, what)}, ${plural(settings(rs), 'setting')}${old === rs.length ? ', all older tests' : old ? `, ${plural(old, 'older test')} among them` : ''}. Last one: ${last(rs)}.` }
+    } else { const old = rs.filter(r => r.o).length; head = 'Tested: ' + words(S); line = `${plural(rs.length, what)}, ${plural(settings(rs), 'setting')}${old === rs.length ? ', all older tests' : old ? `, ${plural(old, 'older test')} among them` : ''}${agentsOf(rs)}. Last one: ${last(rs)}.` }
     $('b', a).textContent = head; $('div>span', a).textContent = line;
     const key = { fast: r => -(r.s['60K']?.[0] ?? -1), time: r => r.j.openjarvis?.[2] ?? 1e9 }[sort.value], li = [...rs]; if (key) li.sort((x, y) => key(x) - key(y)); else li.sort((x, y) => (x.t < y.t ? 1 : x.t > y.t ? -1 : 0) * (sort.value === 'old' ? -1 : 1));
     const N = 12; $('.tb', box).hidden = !li.length; $('#sn').textContent = li.length; const sl = $('.sl', box); sl.dataset.view = view; sl.innerHTML = (full ? li : li.slice(0, N)).map(r => sessionRow(r, view)).join('');
@@ -222,7 +238,7 @@ function boot(search = location.search, anchor = location.hash.slice(1)) {
   const t = $('#tested'); if (t) tested(t, search);
   $$('#page .again').forEach(b => { const d = $('script', b); if (d) again(b, JSON.parse(d.textContent), { one: true }) });
   const v = $('#v-bars'); if (v) { if (/view=bars/.test(search)) v.checked = true; v.closest('section').addEventListener('change', e => e.target.name === 'view' && saveView(v.checked ? '?view=bars' : '')) }
-  const wide = matchMedia('(min-width:1001px)'), fold = () => { $$('.side details').forEach(d => d.open = wide.matches); $$('#claude .task').forEach((d, i) => d.open = !i || wide.matches) }; fold(); wide.addEventListener('change', fold);
+  const wide = matchMedia('(min-width:1001px)'), fold = () => { $$('.side details').forEach(d => d.open = wide.matches); ['#claude', '#agents'].forEach(id => $$(id + ' .task').forEach((d, i) => d.open = !i || wide.matches)) }; fold(); wide.addEventListener('change', fold);
   const goTo = id => { const el = id && document.getElementById(id); if (!el || !el.closest('#page')) return; const f = el.closest('details'); if (f) f.open = true; $$('.hit').forEach(x => x.classList.remove('hit')); if (el.classList.contains('entry')) el.classList.add('hit'); el.scrollIntoView(); chosen = id; spy() };
   chosen = ''; spy(); goTo(anchor); if (anchor) document.fonts?.ready.then(() => requestAnimationFrame(() => goTo(anchor))); return goTo;
 }
