@@ -17,6 +17,7 @@ if WINDOWS:
     K.SetInformationJobObject.argtypes = [W.HANDLE, ctypes.c_int, ctypes.c_void_p, W.DWORD]
     K.AssignProcessToJobObject.argtypes = [W.HANDLE, W.HANDLE]
     K.CloseHandle.argtypes = [W.HANDLE]
+    K.TerminateJobObject.argtypes = [W.HANDLE, W.UINT]
 
     class BasicLimits(ctypes.Structure):
         _fields_ = [("process_time", ctypes.c_longlong), ("job_time", ctypes.c_longlong), ("flags", W.DWORD),
@@ -39,8 +40,15 @@ def _job():
     return job
 
 
-def run(command, cwd, env, stdout_path, limit_s):
-    """Return (exit code or "timeout", seconds)."""
+def _kill_group(p):
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def run(command, cwd, env, stdout_path, limit_s, watch=None):
+    """Return (exit code or "timeout", seconds). `watch` (see netwatch.py) may end the run at any time."""
     started = time.monotonic()
     with open(stdout_path, "wb") as out, open(str(stdout_path) + ".stderr", "wb") as err:
         options = {"creationflags": subprocess.CREATE_NO_WINDOW} if WINDOWS else {"start_new_session": True}
@@ -49,17 +57,18 @@ def run(command, cwd, env, stdout_path, limit_s):
         try:
             if job and not K.AssignProcessToJobObject(job, int(p._handle)):
                 raise ctypes.WinError(ctypes.get_last_error())
+            if watch:
+                watch.start(job, (lambda: K.TerminateJobObject(job, 1)) if job else (lambda: _kill_group(p)))
             try:
                 code = p.wait(timeout=limit_s)
             except subprocess.TimeoutExpired:
                 code = "timeout"
         finally:
+            if watch:
+                watch.stop()
             if job:
                 K.CloseHandle(job)
             else:
-                try:
-                    os.killpg(p.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _kill_group(p)
             p.wait(timeout=30)
     return code, round(time.monotonic() - started, 1)

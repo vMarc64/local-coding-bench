@@ -5,9 +5,10 @@
   "description": "My own tests of local coding models on one PC: models, settings, engines and agents",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/guard.test.mjs"
+    "test": "node --test tests/guard.test.mjs tests/claude_guard.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.352",
     "@earendil-works/pi-coding-agent": "1.8.0",
     "lodash": "4.18.1",
     "protobufjs": "7.6.6"

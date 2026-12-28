@@ -1,7 +1,8 @@
 """RESULTS.md and CAMPAIGNS.md from results/*.json, and my ranking from ranking.json.
 
 One file is one measurement session. Everything is grouped here by model and engine: a file with a new model or engine
-makes its own section and its own line in the summary. What the figures mean is in HOW_TO_READ.md, what I conclude from
+makes its own section and its own line in the summary. My sessions are with pi: one with another agent never enters
+those sections nor my ranking, it goes to "Same model, other agent". What the figures mean is in HOW_TO_READ.md, what I conclude from
 them in ANALYSIS.md: both are written by hand and never touched by this script. The file format is in USAGE.md.
 """
 import json
@@ -18,6 +19,19 @@ TASKS = {
 }
 TYPICAL = "pc-swe-openjarvis-465"  # the task of average length: its time is in the summary
 SPILL = 0.5  # GiB of shared memory above the lowest seen for this model and engine: marked as spilled
+
+
+AGENT_NAMES = {"claude-code": "Claude Code"}
+
+
+def agent_name(c):
+    name = c["harness"].get("name")
+    return AGENT_NAMES.get(name, name or "pi")
+
+
+def other_agent(c):
+    """A session with another agent than pi (older tests keep their place, their tables name the agent)."""
+    return not c.get("older") and not c.get("planned") and agent_name(c) != "pi"
 
 
 def unknown():
@@ -552,6 +566,49 @@ def section(s, columns):
     return "\n\n".join(out + ([" ".join(last)] if last else []))
 
 
+# ---- another agent with the same model
+
+def agent_tables(mine, others, columns):
+    """For each model and engine tried with another agent: the same tasks and the same setting, pi beside it."""
+    groups = {}
+    for c in others:
+        if c["tasks"]:
+            groups.setdefault((*key(c), agent_name(c)), {}).setdefault(config(c), []).append(c)
+    out = []
+    for (name, where, agent), configs in sorted(groups.items()):
+        rows, imposed = [], {}
+        for setup_, group in configs.items():
+            base = [c for c in mine if key(c) == (name, where) and config(c) == setup_ and not c.get("older")]
+            played = [r for c in group for r in c["tasks"]]
+            tasks = [r for c in base for r in c["tasks"]]
+            for task in in_order([r["task"] for r in played] + [x for x in columns if x in {r["task"] for r in tasks}]):
+                for who, runs_ in (("pi", tasks), (agent, played)):
+                    found = [r for r in runs_ if r["task"] == task]
+                    head = [task_name(task), setting(group[0], True), who]
+                    rows.append([*head, f"**{solved(found)}**", tests(found),
+                                 durations([r["seconds"] for r in found]),
+                                 spread([r.get("tokens_out") for r in found]),
+                                 spread([r.get("first_input_tokens") or None for r in found]),
+                                 speed([r.get("write_tps") for r in found])] if found
+                                else [*head, "not run", "", "", "", "", ""])
+            for c in group:
+                what = value(c["harness"].get("settings"))
+                imposed.setdefault((value(c["harness"].get("version")), what), None)
+        anchor = "agents-" + slug(f"{name} {where} {agent}")
+        out += [heading(3, f"{name} on {where}: pi and {agent}", anchor),
+                filled(["Task", "Setting", guide("Agent", "agent"), guide("Solved", "solved"),
+                        guide("Tests passed, run by run", "solved"), guide("Time", "median"),
+                        guide("Tokens written", "token"), guide("First message (tokens)", "first-message"),
+                        guide("Writing (tok/s)", "writing")], rows),
+                f"What {agent} was set to, or set by itself:",
+                table(["Version", "Settings"], [list(x) for x in imposed])]
+    if not out:
+        return []
+    return [heading(2, "Same model, other agent", "agents"),
+            "All the other figures of this page are made with pi. Here another agent does the same tasks with the same "
+            "model, server and settings. It is not in my ranking.", *out]
+
+
 # ---- the summary
 
 def headline(s):
@@ -748,8 +805,11 @@ def campaign(c):
             ("tokens_cached", "Tokens read (cached)", 0), *figures,
             ("write_seconds", "Writing time", "time"), ("read_seconds", "Reading time", "time"),
             ("tool_seconds", "Commands time", "time"),
+            ("model_seconds", "Time in the model", "time"), ("first_token_s", "Wait before the first word", "time"),
+            ("stream_write_tps", "Writing as received (tok/s)", 1),
+            ("first_input_tokens", "First message", 0), ("tokens_cache_written", "Tokens put in cache", 0),
             ("max_context", "Longest conversation", 0),
-            ("turns", "Round trips", 0), ("tool_calls", "Tool calls", 0)])
+            ("turns", "Round trips", 0), ("tool_calls", "Tool calls", 0), ("refused_calls", "Calls refused", 0)])
         out.append(table(["Task", "Run", "Tests", "Why it failed or stopped", *head], body))
     if c["speed"]:
         head, body = rows_of(c["speed"], lambda r: [r["size"], r.get("run", f"{r.get('runs', 1)} (median)")], [
@@ -757,22 +817,27 @@ def campaign(c):
             ("seconds", "Time", "time"), *figures])
         out.append(table(["Tokens already in the conversation", "Run", *head], body))
     title = f"{when(c)} · {model(c)} · {engine(c)} · {setting(c, True)}"
+    title += f" · {agent_name(c)}" if other_agent(c) else ""
     return f'<a id="{c["id"]}"></a>\n\n<details>\n<summary>{title}</summary>\n\n' + "\n\n".join(out) + "\n\n</details>"
 
 
 # ---- writing the two pages
 
 def pages(campaigns, ranking):
-    main, lone, planned = organize(campaigns, ranking)
+    mine = [c for c in campaigns if not other_agent(c)]
+    main, lone, planned = organize(mine, ranking)
     done = [c for c in campaigns if not c.get("planned")]
-    columns = in_order(r["task"] for c in done if not c.get("older") for r in c["tasks"])
+    columns = in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned") for r in c["tasks"])
+    compared = agent_tables(mine, [c for c in campaigns if other_agent(c)], columns)
     last = max((c.get("updated") or c["started"])[:16] for c in done)
     generated = "Generated by `python bench.py report` from `results/`: do not edit."
     last = "Last measurement: " + when({"started": last}) + ". "
     results = ["# Results", last + generated,
                heading(2, "Summary", "summary"), summary(main, columns, planned, ranking),
                *(["Older models, which I will not run again: [Models tried before](#older-models)."] if lone else []),
-               *[section(s, columns) for s in main]]
+               *(["Another agent than pi with the same model: [comparison](#agents)."] if compared else []),
+               *[section(s, columns) for s in main],
+               *compared]
     if lone:
         results += [heading(2, "Models tried before", "older-models"), older_tables(lone)]
     results += [heading(2, "More", "more"),

@@ -1,4 +1,4 @@
-"""Run pi on one task and read what happened from its JSON trace."""
+"""Run pi on one task and read what happened from its JSON trace. claude.py does the same for Claude Code."""
 import json
 import os
 import re
@@ -19,7 +19,14 @@ def _write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def environment(trial):
+NAME = "pi"
+
+
+def version():
+    return json.loads((ROOT / "package.json").read_text())["dependencies"]["@earendil-works/pi-coding-agent"]
+
+
+def environment(trial, server=None, task_limit_s=None):
     env = {k: os.environ[k] for k in KEEP if k in os.environ}
     temp = trial / "temp"
     temp.mkdir(exist_ok=True)
@@ -73,7 +80,7 @@ def read_trace(path):
     tokens = dict.fromkeys(("input", "output", "cacheRead", "cacheWrite"), 0)
     turns = tool_calls = truncated = biggest = 0
     thinking = broken = 0
-    error = None
+    error = first = None
     tool_ms, running = 0, set()
     text = path.read_text(encoding="utf-8", errors="replace")
     for line in text.splitlines():
@@ -94,6 +101,8 @@ def read_trace(path):
         usage = message.get("usage", {})
         for k in tokens:
             tokens[k] += usage.get(k, 0) or 0
+        if first is None:
+            first = sum(usage.get(k, 0) or 0 for k in ("input", "cacheRead", "cacheWrite"))
         biggest = max(biggest, sum(usage.get(k, 0) or 0 for k in ("input", "cacheRead", "cacheWrite", "output")))
         truncated += message.get("stopReason") == "length"
         content = message.get("content")
@@ -105,11 +114,12 @@ def read_trace(path):
         broken += not any(b.get("type") == "toolCall" for b in blocks) and bool(BROKEN_CALL.search(written))
     return {"tokens_in": tokens["input"], "tokens_cached": tokens["cacheRead"], "tokens_out": tokens["output"],
             "thinking_chars": thinking, "turns": turns, "tool_calls": tool_calls, "truncated": truncated, "max_context": biggest,
+            "first_input_tokens": first or 0,
             "broken_tool_calls": broken, "tool_seconds": round(tool_ms / 1000, 1), "unfinished_tool": bool(running),
             "compactions": len(re.findall(r'"type"\s*:\s*"compaction_(?:start|begin)"', text)), "error": error}
 
 
-def run(trial, server, task, prompt, env, worktree):
+def run(trial, server, task, prompt, env, worktree, network=None):
     args = command(trial, server, task.tools, prompt)
     code, seconds = proc.run(args, worktree, env, trial / "pi.jsonl", task.time_limit_s)
     return {"seconds": seconds, "exit": code, **read_trace(trial / "pi.jsonl")}

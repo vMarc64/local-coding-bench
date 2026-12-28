@@ -100,6 +100,32 @@ class Report(unittest.TestCase):
             tables = "\n".join(l for l in page.splitlines() if l.startswith("| ") and "Note |" not in l)
             self.assertEqual(re.findall(r"\b(?:[6-9]\d|\d{3,}) s\b", tables), [])
 
+    def test_another_agent_is_compared_apart(self):
+        self.add("2027-03-01T1000_fake.json", {**FAKE, "harness": {"name": "pi", "version": "1.8.0"}})
+        before = self.pages()[0]
+        run = {"task": "mini-bug", "run": 1, "passed": 2, "total": 6, "success": False, "seconds": 99.0,
+               "tokens_out": 1234, "max_context": 9000, "first_input_tokens": 4321, "model_seconds": 80.0,
+               "first_token_s": 3.0, "tool_seconds": 1.0, "stream_write_tps": 40.0, "refused_calls": 2}
+        self.add("2027-03-03T1000_other.json", {
+            **FAKE, "label": "other", "started": "2027-03-03T10:00:00", "speed": [], "tasks": [run],
+            "harness": {"name": "claude-code", "version": "2.1.352", "settings": {"effort": "high"}}})
+        results, details = self.pages()
+        # Nothing of it in my ranking, nor in the section of the model.
+        own, compared = results.split('<a id="agents"></a>')
+        kept = before.split('<a id="more"></a>')[0]
+        added = [l for l in own.splitlines() if l not in kept.splitlines() and not l.startswith("Last measurement")]
+        self.assertEqual([l for l in added if l], ["Another agent than pi with the same model: [comparison](#agents)."])
+        rows = [l for l in compared.splitlines() if l.startswith("| [mini-bug]")]
+        self.assertEqual([l.split(" | ")[2:4] for l in rows], [["pi", "**1/1**"], ["Claude Code", "**0/1**"]])
+        self.assertIn("| 4,321 |", rows[1])
+        self.assertIn("| not measured |", rows[0])
+        self.assertIn("effort: high", compared)
+        self.assertIn(" · Claude Code</summary>", details)
+        self.assertIn("| Time in the model |", details)
+        how = (ROOT / "HOW_TO_READ.md").read_text(encoding="utf-8")
+        for anchor in re.findall(r"HOW_TO_READ\.md#([\w-]+)", compared):
+            self.assertIn(f'<a id="{anchor}">', how)
+
     def test_ranking_is_data(self):
         def order():
             text = self.pages()[0].split('<a id="older-models">')[0]

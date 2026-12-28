@@ -13,6 +13,21 @@ A piece of a word or of code. K = one thousand tokens. Speeds are in tokens per 
 the model's thinking. A token is not the same size from one model to another: compare tokens within one model, and
 times between models.
 
+<a id="agent"></a>
+
+### Agent
+
+The program which reads the model's answers and does what it asks: read and write files, run commands. I use pi. When
+I play the same tasks with another one, the two are compared apart, under "Same model, other agent" in
+[RESULTS.md](RESULTS.md), and only my pi runs enter the ranking.
+
+<a id="first-message"></a>
+
+### First message
+
+What the model reads before its first answer: the agent's own instructions, the description of its tools and the task.
+An agent which starts with a long one takes longer to say its first word and leaves less room in the window.
+
 <a id="window"></a>
 
 ### Window
@@ -71,6 +86,14 @@ There are two steps.
 
 Reading everything normally happens only once. After that, the engine keeps what it has read and reads only what is
 new. The same calculation with real figures is in [ANALYSIS.md](ANALYSIS.md#wait-grows).
+
+<a id="as-received"></a>
+
+### Writing as received
+
+In the runs of some agents: the tokens written, divided by the time of the requests once the wait before each answer is
+taken off. It is timed by the agent, network included, so it is not the same measure as "Writing", which the server
+reports.
 
 <a id="median"></a>
 

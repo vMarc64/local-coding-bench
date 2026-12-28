@@ -36,8 +36,18 @@ def _docker_reel() -> str:
 
 
 def _env_docker() -> dict:
-    """Host environment for the docker client, without the runner variables."""
+    """Host environment for the docker client, without the runner variables. BANC_ENV_HOTE gives back the
+    variables an agent got changed (its home folder); the proxy of the network watch is not for docker either."""
     env = dict(os.environ)
+    if host := env.get("BANC_ENV_HOTE"):
+        for k in list(env):
+            if k.upper() in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"):
+                env.pop(k)
+        for k, v in json.loads(host).items():
+            if v is None:
+                env.pop(k, None)
+            else:
+                env[k] = v
     for k in list(env):
         if k.startswith("BANC_"):
             env.pop(k)

@@ -30,6 +30,33 @@ Useful options:
 | `--only speed` | or `tasks`, or task names |
 | `--context N`, `--model NAME`, `--api-key KEY` | when the server cannot be asked |
 
+## Another agent: Claude Code
+
+The tasks can be played with [Claude Code](https://code.claude.com/docs) instead of pi, against the same server: it
+needs `/v1/messages` (llama.cpp with `--jinja`). `npm ci` installs the version pinned in `package.json`; the one you
+may have installed for yourself is neither used nor updated.
+
+```sh
+python bench.py dry-run --thinking-format qwen-chat-template     # no model: network and guard, about one minute
+python bench.py run --label my-config-claude --agent claude-code --base-url http://127.0.0.1:8080/v1 \
+  --thinking-format qwen-chat-template --server-log server.log --meta meta.json
+```
+
+Give the same server command and the same `--meta` as your pi campaign: the two are compared only when the settings
+match. A campaign plays the tasks only (the speed test uses no agent), one session per run, never two at once. It
+starts with the dry run, and does not start if anything in it fails. These runs never enter the summary ranking: the
+results go to "Same model, other agent".
+
+What Claude Code gets: a new, empty configuration and home folder for every run, a placeholder token, the model's name
+for every model alias, a cleaned environment, no settings file, no `CLAUDE.md` or `AGENTS.md`, no memory, no MCP
+server, no skills, and the five tools Read, Edit, Write, Glob (it has no `ls`) and Bash. The answer limit is pi's
+(`--max-tokens`), a command may run as long as the task, and for Qwen it sends the template settings pi sends. What it
+sets by itself (thinking, effort, compaction) is written with the results.
+
+Recorded for each run, besides what pi records: time in the model and in commands, wait before the first word, size of
+the first message, calls refused. The raw traces stay in `work/traces/`. A figure which cannot be read is left
+"not measured": llama.cpp does not count the thinking tokens apart.
+
 The bench sends no sampling settings: they, and the thinking effort, are part of **your** configuration.
 
 The bench records what it can find (system, CPU, GPU and driver on Windows, engine version, sampling defaults and
@@ -85,6 +112,17 @@ The agent program itself runs on your machine, with your rights. A guard (`agent
 refuses file paths outside the trial folder and every shell command other than `docker exec` into the trial's
 container. **It is a command filter, not a sandbox**: a way around it may remain. Run the bench on a machine or a
 virtual machine where nothing private can be read, above all when the model server is not yours.
+
+Claude Code goes through the same rules (`agent/claude_rules.ts`), by a hook given on its command line, in a mode
+where no write and no command runs unless the hook allows it. A hook which is missing, crashes or hangs blocks the
+call: the dry run breaks it in four ways and checks that nothing runs. It also removes it: only reads of the project
+then run. A run in which a tool ran without the guard's "allow" is thrown away.
+
+**Network.** Claude Code is meant to talk to your server only, with its optional traffic switched off. The bench does
+not take that on trust: every other request goes to a proxy which refuses it, and on Windows the system's TCP table is
+read every 20 ms for a connection which would not use the proxy. The first attempt stops the bench, and the run is not
+recorded. This is a watch, not a firewall: a connection opened and closed between two readings could escape the second
+check. No account or sign-in of yours is used, and an Anthropic address is refused as `--base-url`.
 
 The guard was tightened after the published runs: the earlier version let some commands read files outside the trial
 folder. I checked the commands of the 41 published task runs: none did, and all 686 shell commands which ran then are

@@ -2,6 +2,7 @@
 """Local coding bench: speed and three coding tasks against any OpenAI-compatible server.
 
     python bench.py check                       # build the containers, no model needed
+    python bench.py dry-run                     # Claude Code against a fake server: network and guard
     python bench.py run --label my-config --base-url http://127.0.0.1:8080/v1
     python bench.py report                      # write RESULTS.md and CAMPAIGNS.md from results/
 """
@@ -18,10 +19,11 @@ from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lib import agent, containers, meta, report, speed, tasks, telemetry  # noqa: E402
+from lib import agent, claude, containers, dryrun, meta, netwatch, report, speed, tasks, telemetry  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
+AGENTS = {a.NAME: a for a in (agent, claude)}  # --agent: the program which does the tasks
 
 
 def get_json(url, api_key):
@@ -33,17 +35,19 @@ def get_json(url, api_key):
 
 def describe_server(args):
     base = args.base_url.rstrip("/")
-    model = args.model or get_json(base + "/models", args.api_key)["data"][0]["id"]
+    api_key = args.api_key or os.environ.get("OPENAI_API_KEY") or "local"
+    model = args.model or get_json(base + "/models", api_key)["data"][0]["id"]
     context, build, props = args.context, None, {}
     try:  # llama.cpp only
-        props = get_json(base.removesuffix("/v1") + "/props", args.api_key)
+        props = get_json(base.removesuffix("/v1") + "/props", api_key)
         context = context or props["default_generation_settings"]["n_ctx"]
         build = props.get("build_info")
     except Exception:
         pass
     if not context:
         sys.exit("--context is required: the server does not report its context size.")
-    return {"base_url": base, "api_key": args.api_key, "model": model, "context": context, "build": build, "props": props,
+    # Claude Code gets a placeholder unless --api-key is given: never a key found in my environment.
+    return {"base_url": base, "api_key": api_key, "token": args.api_key, "model": model, "context": context, "build": build, "props": props,
             "max_tokens": args.max_tokens, "thinking_format": args.thinking_format}
 
 
@@ -94,9 +98,19 @@ def load(label):
             "speed": [], "tasks": []}
 
 
+def describe_harness(args, server):
+    if args.agent == "pi":
+        return {"name": "pi", "version": agent.version(), "settings": {
+            "thinking": "high", "thinking_format": server["thinking_format"] or "default",
+            "compaction": "on, 4096 tokens reserved", "extensions": "the bench guard only"}}
+    return {"name": claude.NAME, "version": claude.version(), "settings": {
+        # Measured on 2.1.352 with the fake server: it keeps far more room free than pi.
+        "compaction": "automatic, from about 23,000 tokens below the window", "extensions": "the bench guard only",
+        "context_files": "none", "command_time_limit": "that of the task"}}
+
+
 def describe_campaign(args, server, data):
     """Hardware, engine, model, settings and harness of this campaign (see lib/meta.py)."""
-    pinned = json.loads((ROOT / "package.json").read_text())["dependencies"]["@earendil-works/pi-coding-agent"]
     files, paths = meta.model_files(server["props"])
     name = re.split(r"[/\\]", server["model"])[-1]
     collected = {
@@ -105,9 +119,7 @@ def describe_campaign(args, server, data):
         "model": {"name": name, "files": files},
         "settings": {"context": server["context"], "max_output_tokens": server["max_tokens"],
                      **meta.server_settings(server["props"])},
-        "harness": {"name": "pi", "version": pinned, "settings": {
-            "thinking": "high", "thinking_format": server["thinking_format"] or "default",
-            "compaction": "on, 4096 tokens reserved", "extensions": "the bench guard only"}},
+        "harness": describe_harness(args, server),
         "bench": {"commit": meta.bench_commit()},
     }
     if args.meta:
@@ -138,7 +150,32 @@ def run_speed(args, server, data):
             print(f"speed {size} #{run}: {result}", flush=True)
 
 
-def run_task(args, server, data, task, number, log):
+def preflight(args, server, data):
+    """Before Claude Code meets the model: the whole dry run, on this machine and with this version."""
+    passed, found = dryrun.run(Path(args.work) / "dry-run", server["model"], server["thinking_format"])
+    if not passed:
+        sys.exit("the dry run failed: no session with the model")
+    imposed = found["imposed"]
+    data["harness"]["settings"].update({
+        "output_limit": imposed["max_tokens"], "temperature": imposed["temperature"],
+        "thinking": imposed["thinking"].get("type", "not sent") if isinstance(imposed["thinking"], dict)
+        else imposed["thinking"],
+        "effort": imposed["effort"], "tools": ", ".join(imposed["tools"]),
+        "network": f"nothing tried to leave in the dry run ({netwatch.EYES})"})
+
+
+def keep_trace(data, task, number, trial):
+    """The raw trace of a recorded run stays on this machine: figures can be computed again without playing."""
+    kept = trial.parents[3] / "traces" / Path(data["file"]).stem / f"{task.id}-run{number}"
+    tasks.remove(kept)
+    kept.mkdir(parents=True)
+    for name in ("pi.jsonl", "claude.jsonl", "claude.jsonl.stderr", "guard.jsonl", "claude-settings.json",
+                 "verdict.json", "diff.patch"):
+        if (trial / name).exists():
+            shutil.copy2(trial / name, kept / name)
+
+
+def run_task(args, server, data, task, number, log, network):
     work = Path(args.work).resolve()
     cache = work / "cache"
     trial = work / "trials" / args.label / task.id / f"run{number}"
@@ -147,7 +184,8 @@ def run_task(args, server, data, task, number, log):
     worktree = trial / "project"
     worktree.mkdir()
     task.prepare(worktree, cache)
-    env = agent.environment(trial)
+    harness = AGENTS[args.agent]
+    env = harness.environment(trial, server, task.time_limit_s)
     container = None
     try:
         image = task.agent_image(cache)
@@ -158,13 +196,14 @@ def run_task(args, server, data, task, number, log):
         log.mark()
         started = now()
         with telemetry.Sampler(args.server_pid) as memory:
-            outcome = agent.run(trial, server, task, task.prompt(cache), env, worktree)
+            outcome = harness.run(trial, server, task, task.prompt(cache), env, worktree, network)
         speeds = log.speeds()
     finally:
         if container:
             containers.remove(container)
     if not outcome["tokens_out"]:
-        sys.exit(f"no answer from the model (see {trial / 'pi.jsonl'}.stderr): run not recorded. {outcome['error']}")
+        trace = trial / ("pi.jsonl.stderr" if args.agent == "pi" else "claude.jsonl")
+        sys.exit(f"no answer from the model (see {trace}): run not recorded. {outcome['error']}")
     tasks.git(["add", "-A"], cwd=worktree)
     (trial / "diff.patch").write_bytes(tasks.git(["diff", "--cached", "--binary"], cwd=worktree).stdout)
     verdict = task.verify(worktree, cache)
@@ -176,8 +215,30 @@ def run_task(args, server, data, task, number, log):
               "failed_tests": verdict["failures"], **speeds, "memory": memory.peaks}
     data["tasks"].append(record)
     save(data)
+    keep_trace(data, task, number, trial)
     print(f"{task.id} #{number}: {record['passed']}/{record['total']} in {record['seconds']} s, "
           f"{record['tokens_out']} tokens written, context {record['max_context']}", flush=True)
+
+
+def one_claude_at_a_time(work):
+    work.mkdir(parents=True, exist_ok=True)
+    lock = work / "claude.lock"
+    try:
+        lock.open("x").close()
+    except FileExistsError:
+        sys.exit(f"a Claude Code session of the bench is already running (or was killed: delete {lock})")
+    return lock
+
+
+def command_dry_run(args):
+    lock = one_claude_at_a_time(Path(args.work))
+    try:
+        passed, _ = dryrun.run(Path(args.work) / "dry-run", thinking_format=args.thinking_format)
+    finally:
+        lock.unlink()
+    print(f"report: {Path(args.work).resolve() / 'dry-run' / 'report.json'}")
+    if not passed:
+        sys.exit("the dry run failed")
 
 
 def command_run(args):
@@ -190,23 +251,44 @@ def command_run(args):
         sys.exit(f"--speed-sizes: unknown size {', '.join(sorted(unknown))}")
     if not agent.PI.exists() or not speed.LODASH.exists() or not speed.MORE.exists():
         sys.exit("run `npm ci` first")
+    wanted = args.only.split(",")
+    if args.agent != "pi":
+        if args.only != "speed,tasks" and "speed" in wanted:
+            sys.exit("the speed test does not use an agent: play it without --agent")
+        wanted = [x for x in wanted if x != "speed"]
     server = describe_server(args)
+    if args.agent == "claude-code":
+        claude.check(server)
+        claude.speaks_anthropic(server)
     data = load(args.label)
+    if (other := data.get("harness", {}).get("name")) and other != args.agent:
+        sys.exit(f"--label {args.label} holds an unfinished {other} campaign: one label per agent")
     model_paths = describe_campaign(args, server, data)
     if args.note:
         data["note"] = args.note
     log = ServerLog(args.server_log)
-    wanted = args.only.split(",")
     started = time.monotonic()
     if "speed" in wanted:
         run_speed(args, server, data)
-    for task in tasks.TASKS.values():
-        if task.id not in wanted and "tasks" not in wanted:
-            continue
-        done = {r["run"] for r in data["tasks"] if r["task"] == task.id}
-        for number in range(1, (args.runs or task.passes) + 1):
-            if number not in done:
-                run_task(args, server, data, task, number, log)
+    network = lock = None
+    if args.agent == "claude-code":
+        lock = one_claude_at_a_time(Path(args.work))
+    try:
+        if args.agent == "claude-code":
+            preflight(args, server, data)
+            network = netwatch.Network(server["base_url"])
+        for task in tasks.TASKS.values():
+            if task.id not in wanted and "tasks" not in wanted:
+                continue
+            done = {r["run"] for r in data["tasks"] if r["task"] == task.id}
+            for number in range(1, (args.runs or task.passes) + 1):
+                if number not in done:
+                    run_task(args, server, data, task, number, log, network)
+    finally:
+        if network:
+            network.close()
+        if lock:
+            lock.unlink()
     # Checksums last: reading the model files must not disturb the measurements.
     for entry, path in zip(data["model"]["files"], model_paths):
         if entry.get("sha256") == "unknown":
@@ -241,8 +323,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="play the bench against a server")
     run.add_argument("--label", required=True, help="name of this configuration (results/<label>.json)")
+    run.add_argument("--agent", choices=sorted(AGENTS), default="pi", help="program which does the tasks")
     run.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
-    run.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY") or "local")
+    run.add_argument("--api-key", help="key of your server (default for pi: OPENAI_API_KEY, or a placeholder)")
     run.add_argument("--model", help="model name to send (default: the first one the server lists)")
     run.add_argument("--context", type=int, help="context size (default: asked to llama.cpp)")
     run.add_argument("--max-tokens", type=int, default=32768, help="output limit per answer")
@@ -260,11 +343,14 @@ def main():
     run.set_defaults(do=command_run)
     check = commands.add_parser("check", help="build the containers and check the tasks, without any model")
     check.set_defaults(do=command_check)
+    dry = commands.add_parser("dry-run", help="Claude Code against a fake server: nothing leaves, the guard holds")
+    dry.add_argument("--thinking-format", choices=["qwen-chat-template"])
+    dry.set_defaults(do=command_dry_run)
     table = commands.add_parser("report", help="write RESULTS.md and CAMPAIGNS.md from results/")
     table.add_argument("--out", type=Path, help="folder to write them in (default: here)")
     table.set_defaults(do=lambda a: print(f"RESULTS.md and CAMPAIGNS.md written from "
                                           f"{report.write(ROOT, a.out)} files"))
-    for p in (run, check):
+    for p in (run, check, dry):
         p.add_argument("--work", default=str(ROOT / "work"), help="downloads and trial folders")
     args = parser.parse_args()
     args.do(args)
