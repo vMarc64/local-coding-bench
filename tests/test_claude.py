@@ -93,7 +93,7 @@ class Environment(unittest.TestCase):
                              (os.environ.get("USERPROFILE"), os.environ.get("HOME"), None))
 
     def test_the_command_refuses_by_default(self):
-        args = claude.command(self.trial, SERVER, "read,edit,write,ls", "do it")
+        args = claude.command(self.trial, SERVER, "read,edit,write,ls", "do it", self.environment())
         self.assertEqual(args[0], str(claude.CLI))
         self.assertEqual(args[args.index("--tools") + 1], "Read,Edit,Write,Glob")
         self.assertEqual(args[args.index("--permission-mode") + 1], "dontAsk")
@@ -101,6 +101,7 @@ class Environment(unittest.TestCase):
         self.assertIn("--strict-mcp-config", args)
         self.assertFalse([x for x in args if "skip-permissions" in x or "bypass" in x.lower()])
         self.assertEqual(args[-2:], ["--", "do it"])
+        self.assertNotIn("env", json.loads((self.trial / "claude-settings.json").read_text()))
         hook = claude.guard_settings()["hooks"]["PreToolUse"][0]
         self.assertEqual(hook["matcher"], "*")
         self.assertEqual(hook["hooks"][0]["onFailure"], "block")
@@ -120,6 +121,85 @@ class Environment(unittest.TestCase):
         for url in ("https://api.anthropic.com/v1", "https://claude.ai/v1", "https://API.Anthropic.com./v1"):
             with self.assertRaises(SystemExit):
                 claude.check({"base_url": url})
+
+
+class Account(unittest.TestCase):
+    """With my sign-in: nothing of mine but the configuration folder, and requests only to Anthropic."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.trial = Path(folder.name)
+        self.server = claude.account("claude-sonnet-5-6", "high", 3.0, self.trial / "made-up-config")
+        host = {"ANTHROPIC_API_KEY": "host-key", "ANTHROPIC_BASE_URL": "https://example.invalid",
+                "HTTPS_PROXY": "http://example.invalid", "CLAUDE_CODE_OAUTH_TOKEN": "host-oauth"}
+        with mock.patch.dict(os.environ, host):
+            self.env = claude.environment(self.trial, self.server, 600)
+
+    def test_only_the_configuration_folder_is_mine(self):
+        self.assertEqual(self.env["CLAUDE_CONFIG_DIR"], str(self.trial / "made-up-config"))
+        for name in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"):
+            self.assertTrue(Path(self.env[name]).is_relative_to(self.trial / "home"), name)
+        self.assertFalse([k for k in self.env if k.startswith("ANTHROPIC_") or k.upper().endswith("_PROXY")])
+        for name in ("CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_MAX_OUTPUT_TOKENS", "CLAUDE_CODE_MAX_CONTEXT_TOKENS"):
+            self.assertNotIn(name, self.env)
+        self.assertTrue(claude.account("m", "high", 1)["account"].endswith(".claude"))
+
+    def test_the_command_line_pins_where_requests_go(self):
+        args = claude.command(self.trial, self.server, "read,bash", "do it", self.env)
+        self.assertEqual(args[args.index("--effort") + 1], "high")
+        self.assertEqual(args[args.index("--max-budget-usd") + 1], "3.0")
+        self.assertIn("--no-session-persistence", args)
+        self.assertEqual(args[args.index("--setting-sources") + 1], "")
+        settings = json.loads((self.trial / "claude-settings.json").read_text())
+        self.assertEqual(settings["env"]["ANTHROPIC_BASE_URL"], "https://api.anthropic.com")
+        for name in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "HTTPS_PROXY", "BASH_ENV", "CLAUDE_ENV_FILE"):
+            self.assertEqual(settings["env"][name], "", name)
+        self.assertEqual(settings["env"]["CLAUDE_CODE_DISABLE_CLAUDE_MDS"], "1")
+        self.assertEqual(settings["cleanupPeriodDays"], 36500)
+        self.assertEqual(settings["hooks"], claude.guard_settings()["hooks"])
+
+    def test_the_last_gate(self):
+        claude.refuse_leaks(self.server, self.env, None)
+        for name in ("ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "HTTPS_PROXY", "CLAUDE_CODE_USE_BEDROCK"):
+            with self.assertRaises(SystemExit, msg=name):
+                claude.refuse_leaks(self.server, {**self.env, name: "http://127.0.0.1:1"}, None)
+        with self.assertRaises(SystemExit):
+            claude.refuse_leaks({**self.server, "base_url": "http://127.0.0.1:8080"}, self.env, None)
+        with self.assertRaises(SystemExit):
+            claude.refuse_leaks(self.server, self.env, object())
+        with self.assertRaises(SystemExit):
+            claude.check({**self.server, "base_url": "http://127.0.0.1:8080"})
+
+
+class Opening(unittest.TestCase):
+    """The system/init event: anything more than asked ends the bench."""
+
+    def event(self, **change):
+        return {"tools": ["Read", "Bash"], "mcp_servers": [], "skills": [], "slash_commands": [], "agents": [],
+                "plugins": [{"name": "cc-plugin-privacy", "path": "builtin"}], "permissionMode": "dontAsk",
+                "output_style": "default", "claude_code_version": claude.version(), "apiKeySource": "none",
+                "model": "claude-sonnet-5-6", "served_by_anthropic": True, **change}
+
+    def test_as_asked(self):
+        server = claude.account("claude-sonnet-5-6", "high", 3.0)
+        self.assertEqual(claude.init_problems(self.event(), server, "read,bash"), [])
+        self.assertEqual(claude.init_problems(self.event(tools=[]), server, ""), [])
+
+    def test_anything_else(self):
+        server = claude.account("claude-sonnet-5-6", "high", 3.0)
+        for change in ({"tools": ["Read", "Bash", "Agent"]}, {"tools": ["Read"]}, {"mcp_servers": [{"name": "x"}]},
+                       {"skills": ["x"]}, {"slash_commands": ["x"]}, {"agents": ["claude"]},
+                       {"plugins": [{"name": "x", "path": "builtin"}]},
+                       {"plugins": [{"name": "cc-plugin-privacy", "path": "C:/mine"}]},
+                       {"memory_paths": {"auto": "C:/mine"}}, {"permissionMode": "bypassPermissions"},
+                       {"model": "other"}, {"apiKeySource": "ANTHROPIC_API_KEY"}, {"served_by_anthropic": False},
+                       {"claude_code_version": "0"}):
+            self.assertTrue(claude.init_problems(self.event(**change), server, "read,bash"), change)
+        for missing in ("tools", "mcp_servers", "skills", "agents", "plugins", "served_by_anthropic"):
+            event = self.event()
+            del event[missing]
+            self.assertTrue(claude.init_problems(event, server, "read,bash"), missing)
 
 
 class Trace(unittest.TestCase):
@@ -194,7 +274,7 @@ class DryRun(unittest.TestCase):
             said = []
             passed, report = dryrun.run(folder, thinking_format="qwen-chat-template", say=said.append)
         self.assertTrue(passed, "\n".join(said))
-        self.assertEqual(len(report["scenarios"]), 9)
+        self.assertEqual(len(report["scenarios"]), 12)
 
 
 if __name__ == "__main__":

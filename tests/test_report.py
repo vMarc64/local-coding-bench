@@ -126,6 +126,34 @@ class Report(unittest.TestCase):
         for anchor in re.findall(r"HOW_TO_READ\.md#([\w-]+)", compared):
             self.assertIn(f'<a id="{anchor}">', how)
 
+    def test_claude_models_are_shown_for_scale(self):
+        local = {"task": "mini-bug", "run": 1, "passed": 6, "total": 6, "success": True, "seconds": 50.0,
+                 "tokens_in": 1, "tokens_cached": 2, "tokens_out": 3, "max_context": 9}
+        self.add("2027-03-01T1000_fake.json", {**FAKE, "tasks": [local],
+                                               "harness": {"name": "pi", "version": "1.8.0"}})
+        before = self.pages()[0]
+        run = {**local, "seconds": 30.0, "tokens_cache_written": 700, "cost_usd": 0.41, "week_before": 0.08,
+               "week_after": 0.09}
+        self.add("2027-03-03T1000_sonnet.json", {
+            "label": "sonnet", "started": "2027-03-03T10:00:00", "tasks": [run],
+            "model": {"name": "claude-sonnet-5-6"}, "engine": {"name": "Anthropic API"}, "settings": {"effort": "high"},
+            "harness": {"name": "claude-code", "version": "2.1.352", "settings": {"account": True}}})
+        results, details = self.pages()
+        own, scale = results.split('<a id="claude"></a>')
+        kept = before.split('<a id="more"></a>')[0]
+        added = [l for l in own.splitlines() if l not in kept.splitlines() and not l.startswith("Last measurement")]
+        self.assertEqual([l for l in added if l], ["The same tasks done by Claude models: [for scale](#claude)."])
+        self.assertNotIn('id="agents"', results)
+        rows = [l.split(" | ") for l in scale.splitlines() if l.startswith("| [mini-bug]")]
+        self.assertEqual(rows[0][1:4], ["claude-sonnet-5-6", "Claude Code 2.1.352", "high"])
+        self.assertEqual({tuple(r[2:4]) for r in rows[1:]}, {("pi", "-")})  # every current local model, under it
+        self.assertIn("| 0.41 | 1 |", scale)
+        self.assertIn("| none: local | none: local |", scale)
+        self.assertIn("effort high · Claude Code</summary>", details)
+        how = (ROOT / "HOW_TO_READ.md").read_text(encoding="utf-8")
+        for anchor in re.findall(r"HOW_TO_READ\.md#([\w-]+)", scale):
+            self.assertIn(f'<a id="{anchor}">', how)
+
     def test_ranking_is_data(self):
         def order():
             text = self.pages()[0].split('<a id="older-models">')[0]

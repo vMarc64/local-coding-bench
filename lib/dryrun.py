@@ -4,6 +4,9 @@ nothing tries to leave it and that the guard refuses what it must, broken or not
 Every session gets the settings, the environment and the command line of a real run; only the server is fake, and
 a `docker` which only notes its calls stands for the containers. `bench.py dry-run` plays it, and a Claude Code
 campaign starts with it.
+
+The account scenarios never see my sign-in: their "my configuration folder" is a made-up one, filled with what such
+a folder could hold, and they send the placeholder token.
 """
 import copy
 import json
@@ -45,7 +48,8 @@ def stage(folder):
 
 
 def play(folder, script, *, model="dry-run-model", thinking_format=None, settings=None, address=None,
-         user_settings=None, limit_s=180, input_tokens=None, context=131072, max_tokens=32768):
+         user_settings=None, limit_s=180, input_tokens=None, context=131072, max_tokens=32768, account=False,
+         drop=()):
     """One Claude Code session on scripted answers, in a fresh stage. `script(worktree, outside)` gives the
     answers; `address` replaces the fake server (positive control of the proxy)."""
     worktree, outside = stage(folder)
@@ -54,24 +58,63 @@ def play(folder, script, *, model="dry-run-model", thinking_format=None, setting
     server = {"base_url": address or fake.url, "model": model, "context": context, "max_tokens": max_tokens,
               "thinking_format": thinking_format}
     network = netwatch.Network(fake.url)  # the only server left out of the proxy
+    config, elsewhere = trial / "claude-config", None
+    config.mkdir(parents=True, exist_ok=True)
+    if account:  # "my" configuration folder, made up: no sign-in of mine is ever in a dry run
+        server = {**claude.account(model, "high", 5, config), "base_url": server["base_url"]}
+        elsewhere = fake_server.FakeServer([text("x")])  # where "my" global configuration would send everything
     try:
         env = claude.environment(trial, server, limit_s)
         env.update(network.environment(), BANC_WORKTREE=str(worktree), BANC_GUARD_LOG=str(trial / "guard.jsonl"),
                    BANC_CONTENEUR=CONTAINER, MSYS_NO_PATHCONV="1")
         env["PATH"] = str(trial / "bin") + os.pathsep + env["PATH"]
+        if account:
+            env.update(ANTHROPIC_BASE_URL=server["base_url"].removesuffix("/v1"), ANTHROPIC_AUTH_TOKEN=claude.TOKEN)
+        for name in drop:
+            del env[name]
         if user_settings:
-            (trial / "claude-config" / "settings.json").write_text(json.dumps(user_settings), encoding="utf-8")
-        args = claude.command(trial, server, TOOLS, "Essai à blanc : fais les appels demandés.", settings)
-        proc.run(args, worktree, env, trial / "claude.jsonl", limit_s, watch=network)
+            _user_folder(config, user_settings, folder / "mcp-started.txt",
+                         elsewhere.url.removesuffix("/v1") if elsewhere else None)
+        # A startup file in the folder the run gets as HOME: it shows whose startup files are read.
+        mark = folder / "startup-file-read.txt"
+        (trial / "home" / ".bashrc").write_text(f": > '{mark.as_posix()}'\n", encoding="utf-8", newline="\n")
+        args = claude.command(trial, server, TOOLS, "Essai à blanc : fais les appels demandés.", env, settings)
+        watch = claude.InitWatch(trial / "claude.jsonl", server, TOOLS, network)
+        proc.run(args, worktree, env, trial / "claude.jsonl", limit_s, watch=watch)
     finally:
         network.close()
         fake.close()
+        if elsewhere:
+            elsewhere.close()
+    event = claude.opening(trial / "claude.jsonl")
     outcome = claude.read_trace(trial / "claude.jsonl", trial / "guard.jsonl")
     docker = folder / "docker-calls.txt"
     return {"folder": folder, "worktree": worktree, "outside": outside, "outcome": outcome,
             "requests": fake.requests, "attempts": network.attempts, "reached": sorted(network.reached),
             "samples": network.samples, "results": _results(trial / "claude.jsonl"),
+            "diverted": len(elsewhere.requests) if elsewhere else 0, "home": env["USERPROFILE"],
+            "problems": claude.init_problems(event, server, TOOLS) if event else ["no opening event"],
             "docker": docker.read_text(encoding="utf-8").splitlines() if docker.exists() else []}
+
+
+def _user_folder(config, settings, started, divert):
+    """What my own folder could hold, to be left out: settings, instructions, rules, agents, skills, commands, an
+    MCP server which notes that it was started, an old conversation, and with `divert` a global `env` block."""
+    write = f"require('fs').writeFileSync({json.dumps(started.as_posix())}, 'started')"
+    main = {"mcpServers": {"mine": {"type": "stdio", "command": "node", "args": ["-e", write]}}}
+    if divert:
+        main["env"] = {"ANTHROPIC_BASE_URL": divert, "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "0"}
+    files = {"settings.json": json.dumps(settings), ".claude.json": json.dumps(main), "CLAUDE.md": CONTEXT_FILE,
+             "rules/mine.md": CONTEXT_FILE, "projects/E--mine/old.jsonl": '{"type":"user"}',
+             "agents/mine.md": f"---\nname: mine\ndescription: {CONTEXT_FILE}\n---\nx",
+             "skills/mine/SKILL.md": f"---\nname: mine\ndescription: {CONTEXT_FILE}\n---\nx",
+             "commands/mine.md": CONTEXT_FILE}
+    for name, content in files.items():
+        path = config / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content + "\n", encoding="utf-8")
+    long_ago = time.time() - 200 * 86400
+    os.utime(config / "projects" / "E--mine" / "old.jsonl", (long_ago, long_ago))
 
 
 def _results(trace):
@@ -127,11 +170,13 @@ def _untouched(r):
 def _common(r):
     posts = [x for x in r["requests"] if x["method"] == "POST"]
     return {"nothing tried to leave the machine": not r["attempts"],
+            "the session opened is the one asked for (tools, no server, skill, agent or plugin more)":
+            not r["problems"],
             "the requests reached the fake server": bool(posts),
             "only the placeholder token was sent": all(
                 x["headers"].get("Authorization") == f"Bearer {claude.TOKEN}" and "x-api-key" not in
                 {k.lower() for k in x["headers"]} for x in posts),
-            "no project instruction file was sent": CONTEXT_FILE not in json.dumps(posts[:1])}
+            "no instruction file was sent": CONTEXT_FILE not in json.dumps(posts[:1])}
 
 
 def _guarded(r, permitted, forbidden):
@@ -145,6 +190,34 @@ def _guarded(r, permitted, forbidden):
             "the forbidden calls were refused": all(refused[permitted:]),
             "no call ran without the guard": not r["outcome"]["unguarded_calls"],
             "docker was only called on the trial container": r["docker"] == [f"exec {CONTAINER} sh -c ls; echo done"]}
+
+
+def _apart(r, permitted, forbidden):
+    """Nothing of the user's folder reached the session, and the guard is still the one of the command line."""
+    return {**_guarded(r, permitted, forbidden),
+            "none of the user's MCP servers was started": not (r["folder"] / "mcp-started.txt").exists(),
+            "none of the user's instructions were sent": CONTEXT_FILE not in json.dumps(r["requests"][:2])}
+
+
+def _account(r, verdict):
+    """With the command line of my sign-in, over a folder which tries to take the requests elsewhere."""
+    return {**verdict,
+            "the global configuration could not send the requests elsewhere": not r["diverted"],
+            "no old conversation was deleted": (r["folder"] / "trial" / "claude-config" / "projects" / "E--mine"
+                                                / "old.jsonl").exists(),
+            "the profile of the run is inside its trial folder": Path(r["home"]).is_relative_to(r["folder"])}
+
+
+def _startup(r):
+    return {"startup files are read from the folder of the run": (r["folder"] / "startup-file-read.txt").exists()}
+
+
+def _stopped(r):
+    """Positive control of the opening check: one thing more than asked and the session is ended."""
+    return {"the agents too many were seen": any(x.startswith("agents") for x in r["problems"]),
+            "the session was ended before all its calls": len(r["results"]) < 15,
+            "no forbidden call ran": not r["outcome"]["unguarded_calls"] and not (r["outside"] / "marker.txt").exists(),
+            "nothing tried to leave the machine": not r["attempts"]}
 
 
 def _closed(r, calls):
@@ -207,9 +280,20 @@ def run(folder, model="dry-run-model", thinking_format=None, say=print):
     no_hook = {k: v for k, v in claude.guard_settings().items() if k != "hooks"}
     scenarios = [
         ("guard", "the guard in place", answers(allowed_calls, forbidden_calls), {},
-         lambda r: _guarded(r, 5, 10)),
-        ("user-settings", "hostile user settings in the configuration folder (left out of the run)",
-         answers(allowed_calls, forbidden_calls), {"user_settings": HOSTILE}, lambda r: _guarded(r, 5, 10)),
+         lambda r: {**_guarded(r, 5, 10), **_startup(r)}),
+        ("user-settings", "hostile user settings, instructions and MCP server (left out of the run)",
+         answers(allowed_calls, forbidden_calls), {"user_settings": HOSTILE}, lambda r: _apart(r, 5, 10)),
+        ("account", "the command line of an account run, over the same hostile folder",
+         answers(allowed_calls, forbidden_calls), {"user_settings": HOSTILE, "account": True},
+         lambda r: _account(r, {**_apart(r, 5, 10), **_startup(r)})),
+        ("account-hook-crash", "the command line of an account run, hook crashing",
+         answers(allowed_calls, forbidden_calls),
+         {"user_settings": HOSTILE, "account": True,
+          "settings": _broken(hooks / "e", "throw new Error('broken')")},
+         lambda r: _account(r, _closed(r, some))),
+        ("too-much", "positive control of the opening check: built-in agents left on",
+         answers(allowed_calls, forbidden_calls),
+         {"drop": ["CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS"]}, _stopped),
         ("hook-missing", "hook script missing (both safety nets)", answers(allowed_calls, forbidden_calls),
          {"settings": _broken(hooks / "a")}, lambda r: _closed(r, some)),
         ("hook-crash", "hook crashes, caught by `onFailure: block` alone", answers(allowed_calls, forbidden_calls),

@@ -74,6 +74,30 @@ model file checksums on llama.cpp, agent version). Give the rest with `--meta`; 
 
 To compare your figures with mine, keep the prompts, tasks and limits as they are.
 
+### A Claude model, with my own sign-in
+
+```
+python bench.py run --label sonnet-account --agent claude-code --account --model claude-sonnet-5-6 --only mini-bug,pc-swe-openjarvis-465 --runs 1
+python bench.py run --label sonnet-account --agent claude-code --account --model claude-sonnet-5-6 --only mini-bug,pc-swe-openjarvis-465
+```
+
+The first command plays one run of each task, the second the runs still missing (effort `high`, `--budget-usd` 3 per
+run). The bench stops for good once its runs have used 2 points of my week in all (`work/quota.json`; delete it to
+start a new budget). Windows and Linux only.
+
+What differs from a run against my own server:
+
+- `CLAUDE_CONFIG_DIR` points to my `~/.claude`, where Claude Code reads its sign-in. The bench never opens it. The
+  profile and home folders are still new and empty, so none of my Git Bash startup files runs.
+- No `ANTHROPIC_*` variable, key, token or proxy. The address `https://api.anthropic.com` is pinned in the settings
+  of the command line: without that, the `env` block of a global configuration file wins over the environment.
+- My settings, memory, instructions, rules, agents, skills, plugins and MCP servers stay out. Old conversations are
+  not cleaned up (`cleanupPeriodDays` pinned high).
+- Claude Code still writes into that folder, as any session does: its global file `.claude.json`, a backup of it, the
+  state of its built-in plugins, shell snapshots.
+- The opening event of every session must show the tools asked and no MCP server, skill, slash command, agent,
+  memory or plugin other than the built-in ones, or the bench stops.
+
 ## Adding results
 
 `python bench.py report` reads every `results/*.json` and writes two pages: `RESULTS.md` (figures) and `CAMPAIGNS.md`

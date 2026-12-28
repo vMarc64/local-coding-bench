@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
 import bench  # noqa: E402
-from lib import claude, fake_server, proc, tasks  # noqa: E402
+from lib import claude, dryrun, fake_server, proc, tasks  # noqa: E402
 from lib.fake_server import call, text  # noqa: E402
 
 
@@ -50,9 +50,10 @@ class Run(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def run_bench(self, url, *more):
-        arguments = ["bench.py", "run", "--label", "t", "--base-url", url, "--model", "local-model", "--context",
-                     "131072", "--work", str(self.folder / "work"), "--only", "tasks", *more]
+    def run_bench(self, url, *more, only="tasks"):
+        server = ["--base-url", url, "--model", "local-model", "--context", "131072"] if url else []
+        arguments = ["bench.py", "run", "--label", "t", *server, "--work", str(self.folder / "work"), "--only",
+                     only, *more]
         with mock.patch.object(sys, "argv", arguments), mock.patch("builtins.print"):
             bench.main()
         found = list((self.folder / "results").glob("*_t.json"))
@@ -63,8 +64,8 @@ class Run(unittest.TestCase):
         return sorted(p.name for p in (self.folder / "work" / "traces" / Path(data["file"]).stem / "made-up-run1")
                       .iterdir())
 
-    @unittest.skipUnless(claude.CLI.exists(), "Claude Code is not installed (`npm ci`)")
-    def test_claude_code(self):
+    def session(self):
+        """A fake server which answers like a model doing the made-up task, wherever its folder is."""
         def script(body):
             path = next(line.split(": ", 1)[1] for line in json.dumps(body).split("\\n")
                         if "Primary working directory: " in line).replace("\\\\", "\\")
@@ -80,6 +81,11 @@ class Run(unittest.TestCase):
 
         fake = Session([[text("o")]])
         self.addCleanup(fake.close)
+        return fake
+
+    @unittest.skipUnless(claude.CLI.exists(), "Claude Code is not installed (`npm ci`)")
+    def test_claude_code(self):
+        fake = self.session()
         data = self.run_bench(fake.url, "--agent", "claude-code")
         self.assertTrue(data["finished"])
         self.assertEqual((data["harness"]["name"], data["harness"]["version"]), ("claude-code", claude.version()))
@@ -98,6 +104,52 @@ class Run(unittest.TestCase):
             data["finished"] = False
             (self.folder / "results" / data["file"]).write_text(json.dumps(data), encoding="utf-8")
             self.run_bench(fake.url)
+
+    @unittest.skipUnless(claude.CLI.exists(), "Claude Code is not installed (`npm ci`)")
+    def test_my_account_and_the_share_of_the_week(self):
+        """No sign-in of mine: a made-up configuration folder, the fake server in the place of Anthropic with the
+        placeholder token, and a week read from a list."""
+        fake = self.session()
+        account, environment, problems = claude.account, claude.environment, claude.init_problems
+        config = self.folder / "made-up-config"
+        config.mkdir()
+
+        def to_the_fake_server(trial, server, limit):
+            env = environment(trial, server, limit)
+            env.update(ANTHROPIC_BASE_URL=fake.url.removesuffix("/v1"), ANTHROPIC_AUTH_TOKEN=claude.TOKEN)
+            return env
+
+        week = iter([0.08, 0.08, 0.08, 0.12, 0.12])
+        for patch in (mock.patch.object(claude, "ACCOUNT_URL", fake.url.removesuffix("/v1")),
+                      mock.patch.object(claude, "account", lambda m, e, b: account(m, e, b, config)),
+                      mock.patch.object(claude, "environment", to_the_fake_server),
+                      mock.patch.object(claude, "refuse_leaks", lambda *a: None),  # tried in test_claude.py
+                      mock.patch.object(claude, "init_problems", lambda *a: [
+                          p for p in problems(*a) if not p.startswith("served_by_anthropic")]),
+                      mock.patch.object(claude, "week_used", lambda *a: next(week)),
+                      mock.patch.object(dryrun, "run", lambda *a, **k: (True, {"imposed": {"tools": ["Read"]}})),
+                      mock.patch.object(Made, "passes", 3)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        options = ("--agent", "claude-code", "--account", "--model", "claude-sonnet-5-6")
+        with self.assertRaises(SystemExit):  # the tasks have to be named
+            self.run_bench(None, *options)
+        data = self.run_bench(None, *options, "--runs", "1", only="made-up")
+        self.assertFalse(data["finished"], "one run first, the campaign stays open for the others")
+        run = data["tasks"][0]
+        self.assertEqual((run["passed"], run["week_before"], run["week_after"]), (1, 0.08, 0.08))
+        self.assertIn("cost_usd", run)
+        self.assertEqual(run["model_answered"], ["claude-sonnet-5-6"])
+        self.assertEqual((data["settings"], data["engine"]["name"]), ({"effort": "high"}, "Anthropic API"))
+        self.assertTrue(data["harness"]["settings"]["account"])
+        with self.assertRaisesRegex(SystemExit, "4 points"):  # 0.08 to 0.12: over the limit, the run is kept
+            self.run_bench(None, *options, only="made-up")
+        ledger = json.loads((self.folder / "work" / "quota.json").read_text())
+        self.assertEqual(ledger, {"spent": 0.04})
+        with self.assertRaisesRegex(SystemExit, "4 points"):  # and nothing more is started
+            self.run_bench(None, *options, only="made-up")
+        found = json.loads(next((self.folder / "results").glob("*_t.json")).read_text(encoding="utf-8"))
+        self.assertEqual([r["run"] for r in found["tasks"]], [1, 2])
 
     def test_pi(self):
         def written(command, cwd, env, stdout_path, limit_s, watch=None):

@@ -4,6 +4,7 @@
     python bench.py check                       # build the containers, no model needed
     python bench.py dry-run                     # Claude Code against a fake server: network and guard
     python bench.py run --label my-config --base-url http://127.0.0.1:8080/v1
+    python bench.py run --label sonnet --agent claude-code --account --model claude-sonnet-5-6 --only mini-bug
     python bench.py report                      # write RESULTS.md and CAMPAIGNS.md from results/
 """
 import argparse
@@ -24,6 +25,7 @@ from lib import agent, claude, containers, dryrun, meta, netwatch, report, speed
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 AGENTS = {a.NAME: a for a in (agent, claude)}  # --agent: the program which does the tasks
+WEEK_LIMIT = 0.02  # --account: share of my week the bench may use in all (see work/quota.json)
 
 
 def get_json(url, api_key):
@@ -34,7 +36,10 @@ def get_json(url, api_key):
 
 
 def describe_server(args):
-    base = args.base_url.rstrip("/")
+    if args.account:  # a Claude model with my sign-in: nothing to ask a server, no window or limit of mine
+        return {**claude.account(args.model, args.effort, args.budget_usd), "api_key": None, "token": None,
+                "context": None, "max_tokens": None, "build": None, "props": {}, "thinking_format": None}
+    base = (args.base_url or "http://127.0.0.1:8080/v1").rstrip("/")
     api_key = args.api_key or os.environ.get("OPENAI_API_KEY") or "local"
     model = args.model or get_json(base + "/models", api_key)["data"][0]["id"]
     context, build, props = args.context, None, {}
@@ -103,6 +108,11 @@ def describe_harness(args, server):
         return {"name": "pi", "version": agent.version(), "settings": {
             "thinking": "high", "thinking_format": server["thinking_format"] or "default",
             "compaction": "on, 4096 tokens reserved", "extensions": "the bench guard only"}}
+    if args.account:
+        return {"name": claude.NAME, "version": claude.version(), "settings": {
+            "account": True, "effort": args.effort, "budget_per_run_usd": args.budget_usd,
+            "compaction": "automatic, Claude Code's own", "extensions": "the bench guard only",
+            "context_files": "none", "command_time_limit": "that of the task"}}
     return {"name": claude.NAME, "version": claude.version(), "settings": {
         # Measured on 2.1.352 with the fake server: it keeps far more room free than pi.
         "compaction": "automatic, from about 23,000 tokens below the window", "extensions": "the bench guard only",
@@ -115,10 +125,12 @@ def describe_campaign(args, server, data):
     name = re.split(r"[/\\]", server["model"])[-1]
     collected = {
         "hardware": meta.hardware(),
-        "engine": {"name": "llama.cpp" if server["build"] else "unknown", "version": server["build"] or "unknown"},
+        "engine": {"name": "Anthropic API" if args.account else "llama.cpp" if server["build"] else "unknown",
+                   "version": server["build"] or "unknown"},
         "model": {"name": name, "files": files},
-        "settings": {"context": server["context"], "max_output_tokens": server["max_tokens"],
-                     **meta.server_settings(server["props"])},
+        "settings": {"effort": args.effort} if args.account else
+        {"context": server["context"], "max_output_tokens": server["max_tokens"],
+         **meta.server_settings(server["props"])},
         "harness": describe_harness(args, server),
         "bench": {"commit": meta.bench_commit()},
     }
@@ -156,6 +168,10 @@ def preflight(args, server, data):
     if not passed:
         sys.exit("the dry run failed: no session with the model")
     imposed = found["imposed"]
+    if args.account:  # what the dry run measured is about my own server, its tools aside
+        data["harness"]["settings"].update({"tools": ", ".join(imposed["tools"]),
+                                            "network": "not watched: the model is at Anthropic"})
+        return
     data["harness"]["settings"].update({
         "output_limit": imposed["max_tokens"], "temperature": imposed["temperature"],
         "thinking": imposed["thinking"].get("type", "not sent") if isinstance(imposed["thinking"], dict)
@@ -218,6 +234,40 @@ def run_task(args, server, data, task, number, log, network):
     keep_trace(data, task, number, trial)
     print(f"{task.id} #{number}: {record['passed']}/{record['total']} in {record['seconds']} s, "
           f"{record['tokens_out']} tokens written, context {record['max_context']}", flush=True)
+    return record
+
+
+def run_within_quota(args, server, data, task, number, log):
+    """One run with my sign-in, the share of the week read before and after. The bench stops for good once its runs
+    have used more than WEEK_LIMIT of the week. The figure is the whole account's: other sessions count too."""
+    work = Path(args.work).resolve()
+    ledger = work / "quota.json"
+    quota = json.loads(ledger.read_text()) if ledger.exists() else {"spent": 0}
+
+    def book(now_used):
+        quota["spent"] = round(quota["spent"] + max(0, now_used - quota.pop("open")), 4)
+
+    def stop_if_over():
+        if quota["spent"] > WEEK_LIMIT:
+            sys.exit(f"STOP: the runs of the bench have used {quota['spent'] * 100:.0f} points of my week, "
+                     f"more than {WEEK_LIMIT * 100:.0f}: see {ledger}")
+
+    before = claude.week_used(work / "quota-probe")
+    if "open" in quota:  # a run which was cut short: what it used still counts
+        book(before)
+        ledger.write_text(json.dumps(quota))
+    stop_if_over()
+    quota["open"] = before
+    ledger.write_text(json.dumps(quota))
+    record = run_task(args, server, data, task, number, log, None)
+    after = claude.week_used(work / "quota-probe")
+    book(after)
+    ledger.write_text(json.dumps(quota))
+    record.update(week_before=before, week_after=after)
+    save(data)
+    print(f"week used: {before:.0%} before, {after:.0%} after; the bench in all: {quota['spent'] * 100:.0f} points",
+          flush=True)
+    stop_if_over()
 
 
 def one_claude_at_a_time(work):
@@ -256,13 +306,23 @@ def command_run(args):
         if args.only != "speed,tasks" and "speed" in wanted:
             sys.exit("the speed test does not use an agent: play it without --agent")
         wanted = [x for x in wanted if x != "speed"]
+    if args.account:
+        if args.agent != "claude-code" or not args.model:
+            sys.exit("--account goes with --agent claude-code and --model")
+        if args.base_url or args.api_key:
+            sys.exit("--account talks to Anthropic with my sign-in: no --base-url, no --api-key")
+        if unnamed := [x for x in wanted if x not in tasks.TASKS]:
+            sys.exit(f"--account: name the tasks with --only ({', '.join(unnamed)} is not one)")
     server = describe_server(args)
     if args.agent == "claude-code":
         claude.check(server)
-        claude.speaks_anthropic(server)
+        if not args.account:
+            claude.speaks_anthropic(server)
     data = load(args.label)
     if (other := data.get("harness", {}).get("name")) and other != args.agent:
         sys.exit(f"--label {args.label} holds an unfinished {other} campaign: one label per agent")
+    if args.account and data.get("model", {}).get("name", args.model) != args.model:
+        sys.exit(f"--label {args.label} holds an unfinished campaign of another model: one label per model")
     model_paths = describe_campaign(args, server, data)
     if args.note:
         data["note"] = args.note
@@ -276,14 +336,17 @@ def command_run(args):
     try:
         if args.agent == "claude-code":
             preflight(args, server, data)
-            network = netwatch.Network(server["base_url"])
+            network = None if args.account else netwatch.Network(server["base_url"])
         for task in tasks.TASKS.values():
             if task.id not in wanted and "tasks" not in wanted:
                 continue
             done = {r["run"] for r in data["tasks"] if r["task"] == task.id}
             for number in range(1, (args.runs or task.passes) + 1):
                 if number not in done:
-                    run_task(args, server, data, task, number, log, network)
+                    if args.account:
+                        run_within_quota(args, server, data, task, number, log)
+                    else:
+                        run_task(args, server, data, task, number, log, network)
     finally:
         if network:
             network.close()
@@ -293,7 +356,9 @@ def command_run(args):
     for entry, path in zip(data["model"]["files"], model_paths):
         if entry.get("sha256") == "unknown":
             entry["sha256"] = meta.sha256(path)
-    data["finished"] = True
+    # With my sign-in one run of each task comes first: the campaign stays open until every task has all its passes.
+    data["finished"] = not args.account or all(
+        sum(r["task"] == t for r in data["tasks"]) >= tasks.TASKS[t].passes for t in wanted)
     save(data)
     print(f"done in {time.monotonic() - started:.0f} s: {RESULTS / data['file']}")
 
@@ -324,7 +389,11 @@ def main():
     run = commands.add_parser("run", help="play the bench against a server")
     run.add_argument("--label", required=True, help="name of this configuration (results/<label>.json)")
     run.add_argument("--agent", choices=sorted(AGENTS), default="pi", help="program which does the tasks")
-    run.add_argument("--base-url", default="http://127.0.0.1:8080/v1")
+    run.add_argument("--base-url", help="your server (default: http://127.0.0.1:8080/v1)")
+    run.add_argument("--account", action="store_true",
+                     help="a Claude model with the sign-in Claude Code has here (--agent claude-code, --model)")
+    run.add_argument("--effort", default="high", help="--account: effort asked to the model")
+    run.add_argument("--budget-usd", type=float, default=3.0, help="--account: price limit of one run")
     run.add_argument("--api-key", help="key of your server (default for pi: OPENAI_API_KEY, or a placeholder)")
     run.add_argument("--model", help="model name to send (default: the first one the server lists)")
     run.add_argument("--context", type=int, help="context size (default: asked to llama.cpp)")
