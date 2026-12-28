@@ -383,7 +383,7 @@ def read_trace(path, guard_log):
     answers, calls, results, decided = {}, {}, {}, read_guard(guard_log)
     current = error = model_ms = None
     asked, spans, waits = {}, [], []
-    week = cost = window = cut = None
+    cost = window = cut = None
     models = []
     compactions = reasoning = 0
     for line in text.splitlines():
@@ -392,7 +392,6 @@ def read_trace(path, guard_log):
         except ValueError:
             continue
         kind = event.get("type")
-        week = _week(event, week)
         if kind == "stream_event":
             part = event.get("event", {})
             if part.get("type") == "message_start":
@@ -435,12 +434,14 @@ def read_trace(path, guard_log):
                 error = str(event.get("result") or event.get("errors") or event.get("subtype"))
     tokens = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
                             "cache_creation_input_tokens"), 0)
+    short = 0  # written to the cache for 5 minutes only: another price than for an hour
     sizes, firsts = [], []
     thinking = broken = truncated = 0
     for answer in answers.values():
         usage, blocks = answer["usage"], list(answer["blocks"].values())
         for k in tokens:
             tokens[k] += usage.get(k) or 0
+        short += (usage.get("cache_creation") or {}).get("ephemeral_5m_input_tokens") or 0
         read = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens",
                                                 "cache_creation_input_tokens"))
         firsts.append(read)
@@ -459,7 +460,8 @@ def read_trace(path, guard_log):
                "first_token_s": round(waits[0], 2) if waits else None,
                "stream_write_tps": round(tokens["output_tokens"] / writing, 1) if writing > 1 else None,
                **({"reasoning_tokens": reasoning} if reasoning else {}),
-               **({"tokens_cache_written": written} if (written := tokens["cache_creation_input_tokens"]) else {})}
+               **({"tokens_cache_written": written} if (written := tokens["cache_creation_input_tokens"]) else {}),
+               **({"tokens_cache_written_5m": short} if short else {})}
     return {**figures, "tokens_in": tokens["input_tokens"], "tokens_cached": tokens["cache_read_input_tokens"],
             "tokens_out": tokens["output_tokens"], "thinking_chars": thinking, "turns": len(answers),
             "tool_calls": len(calls), "truncated": truncated, "max_context": max(sizes, default=0),
@@ -467,7 +469,7 @@ def read_trace(path, guard_log):
             "refused_calls": sum(not ok for ok in decided.values()),
             "unfinished_tool": bool(set(calls) - set(results)), "compactions": compactions,
             "unguarded_calls": unguarded, "error": error,
-            "account": {"cost_usd": cost, "week_used": week, "context_window": window, "model_answered": models,
+            "account": {"cost_usd": cost, "context_window": window, "model_answered": models,
                         **({"flag": "cut by the budget"} if cut else {})}}
 
 

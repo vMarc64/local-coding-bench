@@ -263,7 +263,7 @@ def run_within_quota(args, server, data, task, number, log):
     after = claude.week_used(work / "quota-probe")
     book(after)
     ledger.write_text(json.dumps(quota))
-    record.update(week_before=before, week_after=after)
+    record["week_share"] = round(max(0, after - before), 4)  # what the run used, not where my week stands
     save(data)
     print(f"week used: {before:.0%} before, {after:.0%} after; the bench in all: {quota['spent'] * 100:.0f} points",
           flush=True)

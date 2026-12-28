@@ -137,7 +137,8 @@ class Run(unittest.TestCase):
         data = self.run_bench(None, *options, "--runs", "1", only="made-up")
         self.assertFalse(data["finished"], "one run first, the campaign stays open for the others")
         run = data["tasks"][0]
-        self.assertEqual((run["passed"], run["week_before"], run["week_after"]), (1, 0.08, 0.08))
+        self.assertEqual((run["passed"], run["week_share"]), (1, 0))
+        self.assertFalse([k for k in run if k in ("week_before", "week_after", "week_used")], "my usage is not published")
         self.assertIn("cost_usd", run)
         self.assertEqual(run["model_answered"], ["claude-sonnet-5-6"])
         self.assertEqual((data["settings"], data["engine"]["name"]), ({"effort": "high"}, "Anthropic API"))

@@ -22,10 +22,11 @@ I play the same tasks with another one, the two are compared apart, under "Same 
 [RESULTS.md](RESULTS.md), and only my pi runs enter the ranking.
 
 <a id="account"></a>
-**Price and share of my week (Claude models)**: the price is the one Claude Code computes at API rates; my
-subscription does not bill it. The points of my week are the share of my weekly allowance used while the runs
-played, out of 100, read before and after each run; other sessions of my account count too, and the figure is read
-with a precision of one point.
+**Price and share of my week (Claude models)**: my subscription does not bill tokens. The price is what the tokens
+of a run would cost at the public API rates kept in [prices.json](prices.json), with their source and date; Claude
+Code gives a figure of its own, shown beside it when it differs. The points of my week are the share of my weekly
+allowance used while the runs played, out of 100, read before and after each run; other sessions of my account count
+too, and the figure is read with a precision of one point.
 
 <a id="first-message"></a>
 

@@ -36,9 +36,15 @@ class Report(unittest.TestCase):
         (self.root / "results").mkdir()
         for f in (ROOT / "results").glob("*.json"):
             shutil.copy(f, self.root / "results")
-        shutil.copy(ROOT / "ranking.json", self.root)
+        for name in ("ranking.json", "prices.json"):
+            shutil.copy(ROOT / name, self.root)
         for name in ("HOW_TO_READ.md", "ANALYSIS.md", "README.md"):
             (self.root / name).write_text("by hand", encoding="utf-8")
+
+    def without_my_account_runs(self):
+        """For the tests which add their own runs of another agent and count the rows."""
+        for f in (self.root / "results").glob("*-account.json"):
+            f.unlink()
 
     def pages(self):
         report.write(self.root)
@@ -101,6 +107,7 @@ class Report(unittest.TestCase):
             self.assertEqual(re.findall(r"\b(?:[6-9]\d|\d{3,}) s\b", tables), [])
 
     def test_another_agent_is_compared_apart(self):
+        self.without_my_account_runs()
         self.add("2027-03-01T1000_fake.json", {**FAKE, "harness": {"name": "pi", "version": "1.8.0"}})
         before = self.pages()[0]
         run = {"task": "mini-bug", "run": 1, "passed": 2, "total": 6, "success": False, "seconds": 99.0,
@@ -129,11 +136,12 @@ class Report(unittest.TestCase):
     def test_claude_models_are_shown_for_scale(self):
         local = {"task": "mini-bug", "run": 1, "passed": 6, "total": 6, "success": True, "seconds": 50.0,
                  "tokens_in": 1, "tokens_cached": 2, "tokens_out": 3, "max_context": 9}
+        self.without_my_account_runs()
         self.add("2027-03-01T1000_fake.json", {**FAKE, "tasks": [local],
                                                "harness": {"name": "pi", "version": "1.8.0"}})
         before = self.pages()[0]
-        run = {**local, "seconds": 30.0, "tokens_cache_written": 700, "cost_usd": 0.41, "week_before": 0.08,
-               "week_after": 0.09}
+        run = {**local, "seconds": 30.0, "tokens_in": 100000, "tokens_cached": 1000000, "tokens_cache_written": 100000,
+               "tokens_out": 100000, "stream_write_tps": 181.0, "cost_usd": 3.4, "week_share": 0.01}
         self.add("2027-03-03T1000_sonnet.json", {
             "label": "sonnet", "started": "2027-03-03T10:00:00", "tasks": [run],
             "model": {"name": "claude-sonnet-5-6"}, "engine": {"name": "Anthropic API"}, "settings": {"effort": "high"},
@@ -147,7 +155,10 @@ class Report(unittest.TestCase):
         rows = [l.split(" | ") for l in scale.splitlines() if l.startswith("| [mini-bug]")]
         self.assertEqual(rows[0][1:4], ["claude-sonnet-5-6", "Claude Code 2.1.352", "high"])
         self.assertEqual({tuple(r[2:4]) for r in rows[1:]}, {("pi", "-")})  # every current local model, under it
-        self.assertIn("| 0.41 | 1 |", scale)
+        # 0.2 read, 0.1 from cache, 0.4 put in cache for an hour, 1.0 written: not the figure Claude Code gives.
+        self.assertIn("| 181 | 1.700 | 1 |", scale)
+        self.assertIn("Sonnet 5.6, 1.700 USD here and 3.400 USD by Claude Code (2.0 times)", scale)
+        self.assertIn("| 1.700 | 3.400 |", details)
         self.assertIn("| none: local | none: local |", scale)
         self.assertIn("effort high · Claude Code</summary>", details)
         how = (ROOT / "HOW_TO_READ.md").read_text(encoding="utf-8")

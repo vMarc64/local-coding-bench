@@ -618,8 +618,18 @@ def agent_tables(mine, others, columns):
 
 # ---- Claude models, beside mine
 
-def account_tables(main, accounts):
+def public_price(run, rates):
+    """What one run would cost at the public API rates of prices.json, or None when they cannot tell."""
+    if not rates or run.get("max_context", 0) > rates.get("long_above", float("inf")):
+        return None
+    short = run.get("tokens_cache_written_5m", 0)
+    return sum((run.get(tokens_) or 0) * rates[rate] for tokens_, rate in (
+        ("tokens_in", "input"), ("tokens_cached", "cache_read"), ("tokens_out", "output"))) / 1e6 + (
+        (run.get("tokens_cache_written", 0) - short) * rates["cache_write_1h"] + short * rates["cache_write_5m"]) / 1e6
+
+def account_tables(main, accounts, prices):
     """Task by task: the Claude runs, then the runs of my current local models."""
+    rates = prices.get("models", {})
     claude_runs = {}
     for c in accounts:
         who = (model(c), f"{agent_name(c)} {value(c['harness'].get('version'))}", value(c["settings"].get("effort")))
@@ -631,7 +641,7 @@ def account_tables(main, accounts):
         played = s.played()
         if played:
             local[(model(s.first), "pi", "")] = [r for c in played[0] for r in c["tasks"]]
-    rows = []
+    rows, told = [], {}
     for task in in_order(r["task"] for runs_ in claude_runs.values() for r in runs_):
         for (name, agent, effort), runs_ in [*sorted(claude_runs.items()), *local.items()]:
             found = [r for r in runs_ if r["task"] == task]
@@ -640,22 +650,40 @@ def account_tables(main, accounts):
             read = [spread([r.get(k) for r in found]) for k in ("tokens_in", "tokens_cached", "tokens_cache_written")]
             if agent == "pi":
                 paid = ["none: local", "none: local"]
+                writing = speed([r.get("write_tps") for r in found])
             else:
-                week = [r["week_after"] - r["week_before"] for r in found if r.get("week_after") is not None]
-                paid = [spread([r.get("cost_usd") for r in found], lambda v: number(v, 2)),
-                        number(100 * sum(week)) if week else None]
+                week = [r["week_share"] for r in found if r.get("week_share") is not None]
+                public = [public_price(r, rates.get(name)) for r in found]
+                paid = [spread(public, lambda v: number(v, 3)), number(100 * sum(week)) if week else None]
+                writing = speed([r.get("stream_write_tps") for r in found])
+                for r, usd in zip(found, public):
+                    if usd and r.get("cost_usd") is not None:
+                        mine, theirs = told.get(name, (0, 0))
+                        told[name] = (mine + usd, theirs + r["cost_usd"])
             rows.append([task_name(task), name, agent, effort or "-", f"**{solved(found)}**", tests(found),
                          durations([r["seconds"] for r in found]), *read,
-                         spread([r.get("tokens_out") for r in found]), *paid])
+                         spread([r.get("tokens_out") for r in found]), writing, *paid])
+    after = []
+    if prices:
+        sources = ", ".join(link(x["name"], x["url"]) for x in rates.values())
+        after.append(f"Prices are computed from the tokens at the public API rates of {prices['checked']} ({sources}); "
+                     "my subscription does not bill them.")
+    if told:
+        said = "; ".join(f"{rates[name]['name']}, {number(mine, 3)} USD here and {number(theirs, 3)} USD by Claude Code"
+                         f" ({number(theirs / mine, 1)} times)" for name, (mine, theirs) in sorted(told.items()))
+        after.append("Claude Code gives its own figure, which is not always at those rates. Over the same runs: "
+                     f"{said}.")
     return [heading(2, "Claude models, for scale", "claude"),
             "Claude does the same tasks, with the same time limit and the same check, through Claude Code with my "
             "subscription. My local models go through pi: not the same program, so this gives a scale, not a ranking. "
-            "My ranking has local models only.",
+            "My ranking has local models only. Claude's writing speed is counted from its answers as they arrive, "
+            "network included; the local one comes from the server's log: they are not measured alike.",
             filled(["Task", "Model", guide("Agent", "agent"), "Effort", guide("Solved", "solved"),
                     guide("Tests passed, run by run", "solved"), guide("Time", "median"),
                     guide("Tokens read (new)", "token"), "Read again from cache", "Put in cache",
-                    "Tokens written", guide("Price at API rates (USD)", "account"),
-                    guide("Points of my week", "account")], rows)]
+                    "Tokens written", guide("Writing (tok/s)", "as-received"),
+                    guide("Price at API rates (USD)", "account"), guide("Points of my week", "account")], rows),
+            *after]
 
 
 # ---- the summary
@@ -856,8 +884,8 @@ def campaign(c):
             ("tool_seconds", "Commands time", "time"),
             ("model_seconds", "Time in the model", "time"), ("first_token_s", "Wait before the first word", "time"),
             ("stream_write_tps", "Writing as received (tok/s)", 1),
-            ("cost_usd", "Price at API rates (USD)", 2), ("week_before", "Share of my week used before", 2),
-            ("week_after", "after", 2),
+            ("public_usd", "Price at public rates (USD)", 3), ("cost_usd", "Price given by Claude Code (USD)", 3),
+            ("week_share", "Share of my week used", 2),
             ("first_input_tokens", "First message", 0), ("tokens_cache_written", "Tokens put in cache", 0),
             ("max_context", "Longest conversation", 0),
             ("turns", "Round trips", 0), ("tool_calls", "Tool calls", 0), ("refused_calls", "Calls refused", 0)])
@@ -874,14 +902,14 @@ def campaign(c):
 
 # ---- writing the two pages
 
-def pages(campaigns, ranking):
+def pages(campaigns, ranking, prices=None):
     mine = [c for c in campaigns if not other_agent(c)]
     main, lone, planned = organize(mine, ranking)
     done = [c for c in campaigns if not c.get("planned")]
     columns = in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned") for r in c["tasks"])
     others = [c for c in campaigns if other_agent(c)]
     compared = agent_tables(mine, [c for c in others if not with_account(c)], columns)
-    scale = account_tables(main, [c for c in others if with_account(c)])
+    scale = account_tables(main, [c for c in others if with_account(c)], prices or {})
     last = max((c.get("updated") or c["started"])[:16] for c in done)
     generated = "Generated by `python bench.py report` from `results/`: do not edit."
     last = "Last measurement: " + when({"started": last}) + ". "
@@ -897,6 +925,10 @@ def pages(campaigns, ranking):
     results += [heading(2, "More", "more"),
                 "- [How to read these figures](HOW_TO_READ.md)\n- [What I conclude from them](ANALYSIS.md)\n"
                 "- [Every session, every run](CAMPAIGNS.md)"]
+    for c in done:
+        if with_account(c):
+            rates = (prices or {}).get("models", {}).get(model(c))
+            c["tasks"] = [{**r, "public_usd": public_price(r, rates)} for r in c["tasks"]]
     details = ["# Every session, every run", last + generated + " Oldest first. Back to the [results](RESULTS.md).",
                *[campaign(c) for c in done]]
     return "\n\n".join(results) + "\n", "\n\n".join(details) + "\n"
@@ -910,6 +942,8 @@ def write(root, out=None):
     entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
     ranking = {(x["model"], x["engine"]): x for x in sorted(entries, key=lambda x: x.get("rank") or len(entries) + 1)}
     out = out or root
-    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns, ranking)):
+    path = root / "prices.json"
+    prices = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns, ranking, prices)):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
     return len(campaigns)
