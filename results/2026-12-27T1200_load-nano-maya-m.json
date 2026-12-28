@@ -52,7 +52,7 @@
       "server_vram_gib": 16.0,
       "server_gpu_shared_gib": 1.8,
       "server_ram_gib": 40.4,
-      "status": "stopped by my memory guard before any measurement: 7.9 GiB of PC memory left, 8 GB allowed to the model, PC in use"
+      "status": "stopped by my memory guard before any measurement: 7.9 GiB of PC memory left, 8 GB allowed to the model, PC in use. The 40.4 GiB also count the pages of the model file read from the SSD and kept in memory by Windows; private memory: 10.4 GiB"
     }
   ],
   "speed": [],

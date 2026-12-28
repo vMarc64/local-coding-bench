@@ -513,7 +513,7 @@ Model file: [Maya-M IQ3_S](https://huggingface.co/peasantsmith/NemoChonk-Nano-95
 
 | Setting | Measured | [On the card](HOW_TO_READ.md#spill) | [Shared memory](HOW_TO_READ.md#spill) | PC memory of the server | Remark |
 |---|---|---|---|---|---|
-| 128K, built-in MTP | 2026-12-27 | 16.0 GiB | 1.80 GiB | 40.4 GiB | stopped by my memory guard before any measurement: 7.9 GiB of PC memory left, 8 GB allowed to the model, PC in use |
+| 128K, built-in MTP | 2026-12-27 | 16.0 GiB | 1.80 GiB | 40.4 GiB | stopped by my memory guard before any measurement: 7.9 GiB of PC memory left, 8 GB allowed to the model, PC in use. The 40.4 GiB also count the pages of the model file read from the SSD and kept in memory by Windows; private memory: 10.4 GiB |
 
 <a id="nemochonk-nano-95b-maya-settings"></a>
 

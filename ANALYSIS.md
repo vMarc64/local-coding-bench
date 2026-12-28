@@ -18,7 +18,8 @@ date it again. The words are explained in [HOW_TO_READ.md](HOW_TO_READ.md).
    afternoon and at night.
 4. **Nano**. On paper it should be better than Muse, but at what price? My tests are not finished: it is the next one to
    be tested again.
-5. **DeepSeek V4.1 Flash**. Better than Muse on paper too, but too slow on this PC. Not planned for now.
+5. **DeepSeek V4.1 Flash**. Better than Muse on paper too, but too slow with the settings I tried. Not planned for now: Nano
+   comes first.
 
 ## Muse
 
@@ -198,8 +199,8 @@ Tables: [Maya-M](RESULTS.md#nemochonk-nano-95b-maya-memory), [the two others](RE
 
 ### DeepSeek V4.1 Flash: too slow on this PC, not planned for now · 2026-12-28
 
-On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. I cannot use it like that, and
-Nano comes first.
+On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. That is too slow to use, with the settings I tried. I will test
+Nano again first.
 
 Tables: [on Maya](RESULTS.md#deepseek-v4-1-flash-maya-older), [on llama.cpp](RESULTS.md#deepseek-v4-1-flash-llama-cpp-older).
 
