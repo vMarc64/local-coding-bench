@@ -16,7 +16,7 @@ muse-glimmer-30b-q4_k | Muse Glimmer 1.5 30B (Q4_K) on llama.cpp | none
 
 - `mini-bug` and `openjarvis` are solved at every run by all three setups. None solves `tb3`: the best single run passes 34 of its 36 hidden tests (Muse on llama.cpp), the medians are 27 to 29.
 - Muse on Citri and Qwen write about three times faster than Muse on llama.cpp with 60K of context, and finish a task 2 to 5 times sooner. On this sample the quality is the same.
-- A 20 GB card leaves little margin. The DFlash draft of Muse fits a 192K window only by a few hundred MB; Qwen with its MTP draft stays nearly on the card at 128K.
+- A 20 GB card leaves little margin. The DFlash draft of Muse fit a 192K window in the afternoon and no longer did that night; Qwen with its MTP draft stays nearly on the card at 128K.
 
 **Limits**: 3 to 7 runs per task, one machine, and each setup runs with its own best known settings, so window and draft model differ. Read a difference of a few hidden tests or a few seconds as noise. For Muse on llama.cpp, the thinking budget set on the server (8,192 tokens) did not hold: one answer wrote 17,600 tokens.
 
@@ -28,7 +28,7 @@ Read from the headers of the model files: Qwen4 35B-A3B holds **256 experts and 
 |---|---|
 | Qwen on llama.cpp, no draft | about 100 (90 with a 256K window) |
 | Muse on llama.cpp, no draft | 37 |
-| Muse on llama.cpp, DFlash draft, 192K window, when it fits on the card | 60 |
+| Muse on llama.cpp, DFlash draft, 192K window, when it fits on the card (20 to 25 when it spills) | 60 |
 | Muse on Citri, DFlash draft | 107 |
 | Qwen on llama.cpp, MTP draft | 96 |
 
@@ -48,11 +48,12 @@ Figures that looked wrong, or rested on a single run, were measured again the sa
 | Muse on llama.cpp, 256K: 1.9 GiB spilled in one table, 1.06 in another | two counters | not measured again | one counted the whole card, the other the server alone; only the server is counted now |
 | Muse, no draft, writing at 60K / 120K / 180K (one run) | 37.4 / 35.8 / 34.4 | 37.4 / 36.0 / 34.4 | confirmed |
 | Muse, DFlash, 128K window, at 60K / 120K (one run) | 56.1 / 51.8 | 63.5 / 53.1 | confirmed |
-| Muse, DFlash, 192K window, at 120K / 180K (one run) | 50.5 / 48.2 | 21.7 / 20.2 | the desktop used 0.2 GiB more of the card at night and the setting spilled: it is at the limit |
+| Muse, DFlash, 192K window, at 60K (three runs in the afternoon) | 60.0 | 24.7 | the setting spilled: from the evening on, the server got about 1 GiB less of the card (cause not found) |
+| Muse, DFlash, 192K window, at 120K / 180K (one run) | 50.5 / 48.2 | 21.7 / 20.2 | same |
 | Muse, DFlash, 256K window, at 60K / 120K (one run) | writes 21.8 / 21.6, reads 654 / 540 | writes 20.4 / 18.9, reads 157 / 147 | a spilled setting; reading varies a lot |
 | Qwen, windows and draft depths (one run each) | see its table below | see its table below | writing 5 to 30% lower at night, reading about twice as fast with MTP |
 
-At night the card held 1.34 GiB at rest instead of 1.1 to 1.2 in the afternoon, and from about 1 a.m. some 15 GiB of RAM stayed in use by no visible program. Settings close to the limit of the card feel it; the others gave the same figures.
+From the evening on, the same settings got up to 1 GiB less of the card and put it in shared memory instead, even once the desktop's own use of the card was back to its afternoon level. From about 1 a.m. some 15 GiB of RAM also stayed in use by no visible program. We did not find the cause; the PC was not restarted. Settings close to the limit of the card feel it (Muse with DFlash at 192K, Qwen's writing speed); the others gave the same figures.
 
 ## Citri, the engine written for Muse
 

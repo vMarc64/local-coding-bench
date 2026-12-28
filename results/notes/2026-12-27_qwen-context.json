@@ -6,7 +6,7 @@
  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
  "text": [
   "With its MTP draft, the largest window tested which stays on the card is **128K**, and it is also where this model writes fastest with 60K of context: the bench plays it there, with MTP depth 2 and the per-layer embedding table read on demand. 192K and 256K work too, but spill into system memory and write slower. Without the draft, 256K also spills; it writes slower at small context and reads faster.",
-  "About 0.3 GiB of shared GPU memory is normal here; more is spill. Request of the speed test (2K, 20K, 60K of context). The afternoon lines are one run each, the night lines the median of three, and two things differ between them. At night, reading is about twice as fast with MTP: the afternoon runs were made under a memory cap of our own test harness, the likely cause. Writing is 5 to 30% slower: the desktop then used 0.2 GiB more of the card, and the server spilled about 1 GiB more. A 24 GB card would have more room: we have not measured one."
+  "About 0.3 GiB of shared GPU memory is normal here; more is spill. Request of the speed test (2K, 20K, 60K of context). The afternoon lines are one run each, the night lines the median of three, and two things differ between them. At night, reading is about twice as fast with MTP: the afternoon runs were made under a memory cap of our own test harness, the likely cause. Writing is 5 to 30% slower: the server then got up to 1 GiB less of the card and spilled more; we did not find the cause. A 24 GB card would have more room: we have not measured one."
  ],
  "tables": [
   {

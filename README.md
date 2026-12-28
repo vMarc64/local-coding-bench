@@ -18,7 +18,7 @@ Never compare speed alone: a model which writes twice as fast can still take lon
 
 <!-- RESULTS -->
 
-Last measurement: 2026-12-28 02:18. Every run, with all settings, is in [RESULTS.md](RESULTS.md).
+Last measurement: 2026-12-28 05:13. Every run, with all settings, is in [RESULTS.md](RESULTS.md).
 
 | Setup | Context window | Draft model | mini-bug | pc-swe-openjarvis-465 | tb3-bun-sourcemap-leak | Writes tok/s at 60K | Reads tok/s at 60K |
 |---|---|---|---|---|---|---|---|
