@@ -271,6 +271,8 @@ class Site(unittest.TestCase):
         for c in report.load(self.root / "results"):
             if report.with_account(c):
                 self.assertFalse(c["memory"] or any("memory" in r for r in c["tasks"]))
+                raw = (self.root / "results" / figures.files[c["id"]]).read_text(encoding="utf-8")
+                self.assertNotRegex(raw, r"_gib|\"memory\"")
                 own = (self.root / "CAMPAIGNS.md").read_text(encoding="utf-8").split(f'<a id="{c["id"]}"></a>')[1]
                 self.assertNotIn("GiB", own.split("</details>")[0])
 

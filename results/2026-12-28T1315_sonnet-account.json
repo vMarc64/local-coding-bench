@@ -40,11 +40,6 @@
       "total": 6,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 25.6,
-        "vram_gib": 18.52,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     },
     {
@@ -83,11 +78,6 @@
       "total": 18,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 25.14,
-        "vram_gib": 18.52,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     },
     {
@@ -126,11 +116,6 @@
       "total": 6,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 25.5,
-        "vram_gib": 18.52,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     },
     {
@@ -169,11 +154,6 @@
       "total": 6,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 25.34,
-        "vram_gib": 18.52,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     },
     {
@@ -212,11 +192,6 @@
       "total": 18,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 25.42,
-        "vram_gib": 18.53,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     },
     {
@@ -255,11 +230,6 @@
       "total": 18,
       "success": true,
       "failed_tests": [],
-      "memory": {
-        "ram_used_gib": 26.37,
-        "vram_gib": 18.52,
-        "gpu_shared_gib": 0.97
-      },
       "week_share": 0
     }
   ],

@@ -8,6 +8,7 @@
     python bench.py report                      # write RESULTS.md and CAMPAIGNS.md from results/
 """
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -211,7 +212,8 @@ def run_task(args, server, data, task, number, log, network):
             agent.add_container(env, trial, worktree, container, task.mount)
         log.mark()
         started = now()
-        with telemetry.Sampler(args.server_pid) as memory:
+        # With my sign-in the model is not on this PC: its memory would be that of whatever else runs here.
+        with contextlib.nullcontext() if args.account else telemetry.Sampler(args.server_pid) as memory:
             outcome = harness.run(trial, server, task, task.prompt(cache), env, worktree, network)
         speeds = log.speeds()
     finally:
@@ -228,7 +230,7 @@ def run_task(args, server, data, task, number, log, network):
     record = {"task": task.id, "run": number, "started": started, **outcome, "had_error": bool(error),
               "error": re.sub(r"(https?://|[A-Za-z]:[/\\]|/(home|Users)/)\S*", "...", error or "")[:200],
               "passed": verdict["passed"], "total": verdict["total"], "success": verdict["success"] and not outcome["broken_tool_calls"],
-              "failed_tests": verdict["failures"], **speeds, "memory": memory.peaks}
+              "failed_tests": verdict["failures"], **speeds, **({"memory": memory.peaks} if memory else {})}
     data["tasks"].append(record)
     save(data)
     keep_trace(data, task, number, trial)

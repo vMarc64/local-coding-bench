@@ -140,6 +140,7 @@ class Run(unittest.TestCase):
         self.assertEqual((run["passed"], run["week_share"]), (1, 0))
         self.assertFalse([k for k in run if k in ("week_before", "week_after", "week_used")], "my usage is not published")
         self.assertIn("cost_usd", run)
+        self.assertNotIn("memory", run, "the model is not on this PC")
         self.assertEqual(run["model_answered"], ["claude-sonnet-5-6"])
         self.assertEqual((data["settings"], data["engine"]),
                          ({"effort": "high", "context": run["context_window"]}, {"name": "Anthropic API"}))
@@ -169,6 +170,7 @@ class Run(unittest.TestCase):
         self.assertEqual(data["harness"]["name"], "pi")
         run = data["tasks"][0]
         self.assertEqual((run["passed"], run["first_input_tokens"], run["tokens_out"]), (1, 1500, 20))
+        self.assertIn("memory", run)
         self.assertIn("pi.jsonl", self.kept(data))
 
 

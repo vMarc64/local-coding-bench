@@ -98,6 +98,7 @@ What differs from a run against my own server:
   missing and the bench stops.
 - Claude Code still writes into that folder, as any session does: its global file `.claude.json`, a backup of it, the
   state of its built-in plugins, shell snapshots.
+- The memory of the PC is not recorded: the model is not on it.
 - The opening event of every session must show the tools asked and no MCP server, skill, slash command, agent,
   memory or plugin other than the built-in ones, or the bench stops.
 
