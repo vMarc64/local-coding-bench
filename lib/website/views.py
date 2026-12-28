@@ -357,15 +357,15 @@ class Views:
     # ---- what I tested
 
     def _filters(self):
-        g = self.grid
-        order = {m: i for i, (m, _) in enumerate(g["main"])}
-        found = {k: list(dict.fromkeys(r[k] for r in g["r"])) for k in ("m", "e", "k")}
-        soon = g["soon"]
-        lists = (("m", "Model", sorted(found["m"], key=lambda m: order.get(m, 99)) + soon["m"], soon["m"]),
-                 ("e", "Engine", found["e"] + [e for e in [soon["e"]] if e and e not in found["e"]],
-                  [e for e in [soon["e"]] if e not in found["e"]]),
+        g, soon = self.grid, self.grid["soon"]
+        # Every row of the grid can be chosen, tested or not: in the order of the grid, then the older tests.
+        models, engines = (list(dict.fromkeys([row[i] for row in g["main"]] + [r[k] for r in g["r"]]))
+                           for i, k in enumerate("me"))
+        drafts = sorted({r["k"] for r in g["r"]}, key=lambda k: (k != "no draft", k))
+        later = [e for e in [soon["e"]] if e and e not in engines]
+        lists = (("m", "Model", models + soon["m"], soon["m"]), ("e", "Engine", engines + later, later),
                  ("a", "Agent", g["a"], soon["a"]), ("z", "Conversation", g["z"], []), ("w", "Window", g["w"], []),
-                 ("k", "Draft", sorted(found["k"], key=lambda k: (k != "no draft", k)), []))
+                 ("k", "Draft", drafts, []))
         return "".join(
             f'<label class="pill" for="f-{k}"><span>{label}</span><select id="f-{k}" data-k="{k}">'
             '<option value="">All</option>' + "".join(
@@ -419,7 +419,7 @@ class Views:
                              f"{esc(report.engine(s.first))}</span>") for s in self.f.main)
         if self.f.lone:
             links += line("older-models.html", current == "older-models", "Models tried before")
-        return (f'<aside class="side"><details><summary>{esc(label)}</summary><nav aria-label="Models">{links}</nav>'
+        return (f'<aside class="side"><details open><summary>{esc(label)}</summary><nav aria-label="Models">{links}</nav>'
                 "</details></aside>")
 
     def _facts(self, s):
@@ -515,7 +515,7 @@ class Views:
             return m[0] if anchor else f'<h{level} id="{own}">{text}</h{level}>'
 
         body = re.sub(r'(<section class="(?:entry|box task)" id="([^"]+)">\s*)?<h([1-4])>(.*?)</h\3>', heading, body)
-        return (f'<div class="app"><aside class="side docside"><details><summary>On this page</summary><nav '
+        return (f'<div class="app"><aside class="side docside"><details open><summary>On this page</summary><nav '
                 f'aria-label="On this page">{"".join(links)}</nav></details></aside>'
                 f'<main class="wrap doc"><h1>{title}</h1>{lead}{body}</main></div>')
 

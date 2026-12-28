@@ -160,6 +160,18 @@ class Site(unittest.TestCase):
                     cell = re.sub(r"\s+", " ", re.sub(r"[*`]|<br>", " ", cell).replace("\\|", "|")).strip()
                     self.assertIn(cell.replace(" ", ""), words.replace(" ", ""), f"{s.id}: {row}")
 
+    def test_every_row_of_the_grid_can_be_chosen_in_its_order(self):
+        pages = self.pages()
+        grid = self.lines(pages)
+        for i, name in enumerate("me"):
+            box = re.search(rf'<select id="f-{name}".*?</select>', pages["tested.html"], re.S)[0]
+            options = [html.unescape(x) for x in re.findall(r'<option value="([^"]+)">', box)]
+            rows = list(dict.fromkeys(row[i] for row in grid["main"]))
+            self.assertEqual(options[:len(rows)], rows)
+            self.assertEqual(len(options), len(set(options)))
+            self.assertLessEqual({r[name] for r in grid["r"]}, set(options))
+        self.assertIn("Citron", options)  # a row without any test
+
     def test_reasons_are_data(self):
         gaps = json.loads((self.root / "gaps.json").read_text(encoding="utf-8"))
         self.assertIn("set aside before the speed test", self.pages()["index.html"])
