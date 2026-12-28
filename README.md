@@ -4,7 +4,7 @@ I run coding models on my own PC, and I test them: different models, settings, e
 I keep the results. One machine, my settings, what I measured, including what went wrong.
 
 I judge a setup on whole coding tasks first (time, tokens written, hidden tests passed), and on raw speed second, with
-the context already filled, because that is how I use these models every day.
+the context already filled, because my real coding sessions get that long.
 
 <!-- RESULTS -->
 
@@ -45,7 +45,7 @@ The task containers ran on a second computer, so that they cost the model machin
 | Muse on llama.cpp, 256K, n-gram draft (`ngram-mod`) | Dropped | Hardly faster than no draft on the speed test (one run). [Details](RESULTS.md#all-campaigns) |
 | Qwen4 35B-A3B on llama.cpp, 128K, MTP draft, depth 2 | **Kept** for Qwen | Stays nearly on the card. [Details](RESULTS.md#qwen4-35b-a3b-mtp-draft-and-context-window-on-a-20-gb-card) |
 | Qwen on llama.cpp, 192K and 256K | Dropped | Works, but spills into system memory and writes slower. [Details](RESULTS.md#qwen4-35b-a3b-mtp-draft-and-context-window-on-a-20-gb-card) |
-| NemoChonk Nano 95B, 3-bit, on Maya | Does not fit | My memory guard stopped it during its first requests: no speed figure. [Details](RESULTS.md#does-not-fit-nano-95b-3-bit-on-a-20-gb-card-with-64-gb-of-ram) |
+| NemoChonk Nano 95B (Mistral), 3-bit, on Maya | Does not fit | My memory guard stopped it during its first requests: no speed figure. [Details](RESULTS.md#does-not-fit-nano-95b-3-bit-on-a-20-gb-card-with-64-gb-of-ram) |
 | Neutrino-2 by Fermion Research, on a Mac | Speed only | Small and usable, but long to read a filled context. It has not run the coding tasks. [Details](RESULTS.md#neutrino-2-on-a-mac-another-machine-not-part-of-this-bench) |
 
 ## What I take from it
@@ -93,7 +93,7 @@ A real bug report of [OpenJarvis](https://github.com/open-jarvis/OpenJarvis/issu
 
 From [Terminal-Bench 3](https://github.com/harbor-framework/terminal-bench/tree/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak):
 fix the release pipeline of a small Bun/TypeScript app which leaks private sources. 36 hidden checks (17 pass
-before any change). Time limit 90 minutes. This is the task which separates configurations, hence 5 runs. The prompt
+before any change). Time limit 90 minutes. This is the task which separates configurations, hence at least 5 runs. The prompt
 is [this header](tasks/tb3-bun-sourcemap-leak/prompt_header.md), then the upstream
 [instruction.md](https://github.com/harbor-framework/terminal-bench/blob/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak/instruction.md)
 without its canary comment and its time limit sentence, then the same closing paragraph as above.
@@ -120,7 +120,7 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
 
 ### Limits
 
-- Three tasks and 3 to 5 runs: enough to see large gaps, not to rank close configurations. One failed run out of 5
+- Three tasks and 3 to 7 runs: enough to see large gaps, not to rank close configurations. One failed run out of 5
   is not a trend.
 - `mini-bug` and `pc-swe-openjarvis-465` are easy for current models: they compare time and tokens more than
   quality.
