@@ -162,13 +162,17 @@ def load(folder):
             c.setdefault(key, [])
         for key in ("model", "engine", "settings", "hardware", "harness"):
             c.setdefault(key, {})
+        if with_account(c):  # the model is not on this PC: the memory read during its runs is that of something else
+            c["memory"], c["tasks"] = [], [{k: v for k, v in r.items() if k != "memory"} for r in c["tasks"]]
         found.append(c)
     return sorted(found, key=lambda c: (c.get("started", ""), c["model"].get("quantization") or "",
                                         c["settings"].get("context") or 0, c["label"]))
 
 
 def model(c):
-    return c["model"].get("title") or c["model"].get("name") or unknown()
+    name = c["model"].get("title") or c["model"].get("name") or unknown()
+    claude = re.fullmatch(r"claude-([a-z]+)-(\d+)-(\d+)", name)
+    return f"Claude {claude[1].capitalize()} {claude[2]}.{claude[3]}" if claude else name
 
 
 def engine(c):
@@ -627,62 +631,78 @@ def public_price(run, rates):
         ("tokens_in", "input"), ("tokens_cached", "cache_read"), ("tokens_out", "output"))) / 1e6 + (
         (run.get("tokens_cache_written", 0) - short) * rates["cache_write_1h"] + short * rates["cache_write_5m"]) / 1e6
 
-def account_tables(main, accounts, prices):
-    """Task by task: the Claude runs, then the runs of my current local models."""
-    rates = prices.get("models", {})
-    claude_runs = {}
+
+def scale_rows(main, accounts, prices):
+    """[(task, entries)] for the tasks the Claude models played: their runs, then those of my current local models.
+
+    The same rows make the table of RESULTS.md and the charts of the site.
+    """
+    rates, claude_runs = prices.get("models", {}), {}
     for c in accounts:
-        who = (model(c), f"{agent_name(c)} {value(c['harness'].get('version'))}", value(c["settings"].get("effort")))
-        claude_runs.setdefault(who, []).extend(c["tasks"])
-    if not any(claude_runs.values()):
-        return []
-    local = {}
+        claude_runs.setdefault((key(c), agent_name(c), c["harness"].get("version"), c["settings"].get("effort")),
+                               []).append(c)
+    entries = []
+    for (who, agent, version, effort), group in claude_runs.items():
+        entries.append({"model": who[0], "engine": who[1], "agent": f"{agent} {version or ''}".strip(), "effort": effort,
+                        "sessions": group, "rates": rates.get(group[0]["model"].get("name")), "section": None})
     for s in main:
-        played = s.played()
-        if played:
-            local[(model(s.first), "pi", "")] = [r for c in played[0] for r in c["tasks"]]
-    rows, told = [], {}
-    for task in in_order(r["task"] for runs_ in claude_runs.values() for r in runs_):
-        for (name, agent, effort), runs_ in [*sorted(claude_runs.items()), *local.items()]:
-            found = [r for r in runs_ if r["task"] == task]
-            if not found:
-                continue
-            read = [spread([r.get(k) for r in found]) for k in ("tokens_in", "tokens_cached", "tokens_cache_written")]
-            if agent == "pi":
-                paid = ["none: local", "none: local"]
-                writing = speed([r.get("write_tps") for r in found])
-            else:
-                week = [r["week_share"] for r in found if r.get("week_share") is not None]
-                public = [public_price(r, rates.get(name)) for r in found]
-                paid = [spread(public, lambda v: number(v, 3)), number(100 * sum(week)) if week else None]
-                writing = speed([r.get("stream_write_tps") for r in found])
-                for r, usd in zip(found, public):
-                    if usd and r.get("cost_usd") is not None:
-                        mine, theirs = told.get(name, (0, 0))
-                        told[name] = (mine + usd, theirs + r["cost_usd"])
-            rows.append([task_name(task), name, agent, effort or "-", f"**{solved(found)}**", tests(found),
-                         durations([r["seconds"] for r in found]), *read,
-                         spread([r.get("tokens_out") for r in found]), writing, *paid])
-    after = []
+        for group in s.played()[:1]:
+            entries.append({"model": model(s.first), "engine": engine(s.first), "agent": "pi",
+                            "effort": group[0]["settings"].get("effort"), "sessions": group, "section": s})
+    out = []
+    for task in in_order(r["task"] for c in accounts for r in c["tasks"]):
+        found = [{**e, "runs": [r for c in e["sessions"] for r in c["tasks"] if r["task"] == task]} for e in entries]
+        for e in found:
+            e["prices"] = [] if e["section"] else [public_price(r, e["rates"]) for r in e["runs"]]
+        out.append((task, [e for e in found if e["runs"]]))
+    return out
+
+
+def price_gap(rows):
+    """One sentence: how the price Claude Code gives compares with the public rates, over the same runs."""
+    told = {}
+    for _, entries in rows:
+        for e in entries:
+            for r, usd in zip(e["runs"], e["prices"]):
+                if usd and r.get("cost_usd") is not None:
+                    mine, theirs = told.get(e["model"], (0, 0))
+                    told[e["model"]] = (mine + usd, theirs + r["cost_usd"])
+    ratios = {}
+    for name, (mine, theirs) in told.items():
+        ratios.setdefault(number(theirs / mine, 1), []).append(name)
+    said = [("the same" if ratio == "1.0" else f"{ratio} times this one") + " for " + " and ".join(names)
+            for ratio, names in sorted(ratios.items())]
+    return f"Claude Code gives its own price: {', '.join(said)}." if said else ""
+
+
+def account_tables(rows, prices):
+    """Task by task: the Claude models, then my current local models."""
+    if not rows:
+        return []
+    body, sessions = [], {}
+    for task, entries in rows:
+        for e in entries:
+            local, runs_ = e["section"] is not None, e["runs"]
+            body.append([task_name(task), e["model"], f"{e['engine']}, {e['agent']}", value(e["effort"]),
+                         f"**{solved(runs_)}**", durations([r["seconds"] for r in runs_]),
+                         spread([r.get("tokens_out") for r in runs_]),
+                         speed([r.get("write_tps" if local else "stream_write_tps") for r in runs_]),
+                         "none: local" if local else spread(e["prices"], lambda v: number(v, 3))])
+            if not local:
+                sessions.update((c["id"], f"[{e['model']}](CAMPAIGNS.md#{c['id']})") for c in e["sessions"])
+    after = ["Every run, with the tests passed, the tokens read and the cache: " + ", ".join(sessions.values()) + "."]
     if prices:
-        sources = ", ".join(link(x["name"], x["url"]) for x in rates.values())
+        sources = ", ".join(link(x["name"], x["url"]) for x in prices["models"].values())
         after.append(f"Prices are computed from the tokens at the public API rates of {prices['checked']} ({sources}); "
-                     "my subscription does not bill them.")
-    if told:
-        said = "; ".join(f"{rates[name]['name']}, {number(mine, 3)} USD here and {number(theirs, 3)} USD by Claude Code"
-                         f" ({number(theirs / mine, 1)} times)" for name, (mine, theirs) in sorted(told.items()))
-        after.append("Claude Code gives its own figure, which is not always at those rates. Over the same runs: "
-                     f"{said}.")
-    return [heading(2, "Claude models, for scale", "claude"),
+                     f"my subscription does not bill them. {price_gap(rows)}".strip())
+    return [heading(2, "Claude, for scale", "claude"),
             "Claude does the same tasks, with the same time limit and the same check, through Claude Code with my "
             "subscription. My local models go through pi: not the same program, so this gives a scale, not a ranking. "
             "My ranking has local models only. Claude's writing speed is counted from its answers as they arrive, "
             "network included; the local one comes from the server's log: they are not measured alike.",
-            filled(["Task", "Model", guide("Agent", "agent"), "Effort", guide("Solved", "solved"),
-                    guide("Tests passed, run by run", "solved"), guide("Time", "median"),
-                    guide("Tokens read (new)", "token"), "Read again from cache", "Put in cache",
-                    "Tokens written", guide("Writing (tok/s)", "as-received"),
-                    guide("Price at API rates (USD)", "account"), guide("Points of my week", "account")], rows),
+            filled(["Task", "Model", "Engine, " + guide("agent", "agent"), guide("Effort", "effort"),
+                    guide("Solved", "solved"), guide("Time", "median"), guide("Tokens written", "token"),
+                    guide("Writing (tok/s)", "as-received"), guide("Price (USD)", "account")], body),
             *after]
 
 
@@ -909,7 +929,7 @@ def pages(campaigns, ranking, prices=None):
     columns = in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned") for r in c["tasks"])
     others = [c for c in campaigns if other_agent(c)]
     compared = agent_tables(mine, [c for c in others if not with_account(c)], columns)
-    scale = account_tables(main, [c for c in others if with_account(c)], prices or {})
+    scale = account_tables(scale_rows(main, [c for c in others if with_account(c)], prices or {}), prices)
     last = max((c.get("updated") or c["started"])[:16] for c in done)
     generated = "Generated by `python bench.py report` from `results/`: do not edit."
     last = "Last measurement: " + when({"started": last}) + ". "
@@ -927,7 +947,7 @@ def pages(campaigns, ranking, prices=None):
                 "- [Every session, every run](CAMPAIGNS.md)"]
     for c in done:
         if with_account(c):
-            rates = (prices or {}).get("models", {}).get(model(c))
+            rates = (prices or {}).get("models", {}).get(c["model"].get("name"))
             c["tasks"] = [{**r, "public_usd": public_price(r, rates)} for r in c["tasks"]]
     details = ["# Every session, every run", last + generated + " Oldest first. Back to the [results](RESULTS.md).",
                *[campaign(c) for c in done]]

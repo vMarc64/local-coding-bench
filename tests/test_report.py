@@ -153,13 +153,16 @@ class Report(unittest.TestCase):
         self.assertEqual([l for l in added if l], ["The same tasks done by Claude models: [for scale](#claude)."])
         self.assertNotIn('id="agents"', results)
         rows = [l.split(" | ") for l in scale.splitlines() if l.startswith("| [mini-bug]")]
-        self.assertEqual(rows[0][1:4], ["claude-sonnet-5-6", "Claude Code 2.1.352", "high"])
-        self.assertEqual({tuple(r[2:4]) for r in rows[1:]}, {("pi", "-")})  # every current local model, under it
+        self.assertEqual(rows[0][1:4], ["Claude Sonnet 5.6", "Anthropic API, Claude Code 2.1.352", "high"])
+        self.assertIn(["Muse Glimmer 1.5 30B", "Citri, pi", "high"], [r[1:4] for r in rows[1:]])
+        self.assertIn(["Muse Glimmer 1.5 30B", "llama.cpp, pi", "high"], [r[1:4] for r in rows[1:]])
+        self.assertEqual({r[2].split(", ")[1] for r in rows[1:]}, {"pi"})
+        self.assertNotIn("| - |", scale.split("## ")[1])
         # 0.2 read, 0.1 from cache, 0.4 put in cache for an hour, 1.0 written: not the figure Claude Code gives.
-        self.assertIn("| 181 | 1.700 | 1 |", scale)
-        self.assertIn("Sonnet 5.6, 1.700 USD here and 3.400 USD by Claude Code (2.0 times)", scale)
+        self.assertIn("| 181 | 1.700 |", scale)
+        self.assertIn("Claude Code gives its own price: 2.0 times this one for Claude Sonnet 5.6.", scale)
         self.assertIn("| 1.700 | 3.400 |", details)
-        self.assertIn("| none: local | none: local |", scale)
+        self.assertIn("| none: local |", scale)
         self.assertIn("effort high · Claude Code</summary>", details)
         how = (ROOT / "HOW_TO_READ.md").read_text(encoding="utf-8")
         for anchor in re.findall(r"HOW_TO_READ\.md#([\w-]+)", scale):

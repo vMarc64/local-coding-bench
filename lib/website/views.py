@@ -70,7 +70,7 @@ class Views:
     def _addresses(self, results):
         """Where each anchor of RESULTS.md is on the site."""
         pages = {a: f"{BLOB}RESULTS.md#{a}" for a in re.findall(r'<a id="([^"]+)"></a>', results)}
-        pages.update({"summary": "index.html", "older-models": "older-models.html"})
+        pages.update({"summary": "index.html", "older-models": "older-models.html", "claude": "compare.html#claude"})
         for s in self.f.main:
             pages[s.id] = s.id + ".html"
             for a in re.findall(r'<a id="([^"]+)"></a>', report.section(s, self.f.tasks)):
@@ -103,11 +103,15 @@ class Views:
         c = (self.f.best(s) or (s.now or s.older)[-1])["settings"].get("effort")
         tag = f' <span class="tag" data-tip="Thinking effort">{esc(c)}</span>' if c else ""
         who = f'<a class="who" href="{s.id}.html">{self.name(s)}{tag}</a>'
+        return self.row(who, self.f.colour(s), value, top, label, tip, below, empty)
+
+    @staticmethod
+    def row(who, colour, value, top, label="", tip="", below="", empty=None):
         if value is None:
             return (f'<div class="row"><div class="l">{who}<span class="none">{esc(empty or report.not_measured())}'
                     f'</span></div><span class="bar empty"></span></div>')
         return (f'<div class="row" data-tip="{esc(tip)}"><div class="l">{who}<span class="v">{esc(label)}</span></div>'
-                f'<span class="bar"><i style="width:{value / top * 100:.2f}%;background:var(--c{self.f.colour(s)})">'
+                f'<span class="bar"><i style="width:{value / top * 100:.2f}%;background:var(--c{colour})">'
                 f"</i></span>{below}</div>")
 
     def conclusion(self, e):
@@ -191,6 +195,7 @@ class Views:
         used = "".join(self.bar(s, x, card, report.gib(x), f"{report.gib(x)}\nThe most seen with this setting")
                        for s in f.main if not s.first.get("machine") for x in [f.memory(s)[0]] if x is not None)
         first = list({e["part"]: e for e in reversed(self.entries)}.values())[::-1]
+        claude = ' <a href="compare.html#claude">Claude on the same tasks, for scale</a>' if f.scale else ""
 
         def box(title, address, what, body):
             return f'<div class="box"><h3><a href="{address}">{title}<small>{what}</small></a></h3>{body}</div>'
@@ -204,7 +209,8 @@ class Views:
             f'{f.last.replace("T", " ")}.</p></div></div>{self.ranking()}'
             '<p class="note">Ranked for my own use on this PC, not a general ranking. '
             '<a href="conclusions.html#ranking">Why I rank them this way</a> '
-            '<a href="older-models.html">Models tried before</a> <a href="tested.html">Look for another setting</a></p>'
+            '<a href="older-models.html">Models tried before</a> <a href="tested.html">Look for another setting</a>'
+            f'{claude}</p>'
             f'<div class="three">{box("Writing speed", "compare.html#speed", "tok/s, by size", chart)}'
             f'{box("Time for openjarvis", "compare.html#tasks", "median", tasks)}'
             f'{box("Memory on the card", "compare.html#memory", f"out of {card} GB", used)}</div>'
@@ -351,8 +357,56 @@ class Views:
             f'{panel(1, "In the PC", gigabytes(f.hardware.get("ram")))}</div>'
             f'<p class="note">{f"Not measured: {rest}." if rest else ""}{other}</p></section>')
 
+    def _scale_row(self, e, values, top, show, below="", empty=None):
+        """One line of "Claude, for scale": the median, then the range. Claude has no colour of its own."""
+        if e["section"]:
+            who, colour = f'<a class="who" href="{e["section"].id}.html">{self.name(e["section"])}', self.f.colour(e["section"])
+        else:
+            who = (f'<a class="who" href="tested.html?model={report.slug(e["model"])}">{esc(e["model"])} '
+                   f"<span>on {esc(e['engine'])}</span>")
+            colour = 0
+        who += (f' <span class="tag" data-tip="Thinking effort">{esc(e["effort"])}</span>' if e["effort"] else "") + "</a>"
+        values = [v for v in values if v is not None]
+        if not values:
+            return self.row(who, colour, None, top, empty=empty)
+        middle, span = median(values), f"{show(min(values))} to {show(max(values))}"
+        return self.row(who, colour, middle, top, show(middle), f"{show(middle)}, median\n{span}\nwith {e['agent']}",
+                        f'<div class="sub">{below}<span>{span}</span></div>')
+
+    def _claude(self):
+        """Apart from my models and never in my ranking: another program, on another machine."""
+        f, out = self.f, ""
+        if not f.scale:
+            return ""
+
+        def dollars(x):
+            return f"${report.number(x, 3)}"
+
+        for task, entries in f.scale:
+            columns = (
+                ("Time", "median", report.duration, lambda e: [r["seconds"] for r in e["runs"]], lambda e: dots(e["runs"])),
+                ("Tokens written", "median", report.number, lambda e: [r.get("tokens_out") for r in e["runs"]], None),
+                ("Price of a run", "US dollars, median", dollars, lambda e: e["prices"], None))
+            boxes = ""
+            for title, what, show, values, below in columns:
+                top = max((median(v) for e in entries for v in [[x for x in values(e) if x is not None]] if v), default=1)
+                boxes += f'<div class="box"><h3>{title}<small>{what}</small></h3>' + "".join(
+                    self._scale_row(e, values(e), top, show, below(e) if below else "",
+                                    "none, local" if e["section"] and not below and show is dollars else None)
+                    for e in entries) + "</div>"
+            out += f'<h3>{esc(report.TASKS.get(task, (task,))[0])}</h3><div class="three scale3">{boxes}</div>'
+        rates = f.prices
+        paid = (f' {term("Prices", "account")} at the public API rates of {esc(rates["checked"])}; my subscription does '
+                f"not bill them. {esc(report.price_gap(f.scale))}") if rates else ""
+        return (
+            '<section class="sec" id="claude"><div class="head"><div><h2>Claude, for scale</h2><p>Claude Code for them, '
+            'pi for my local models: not the same program, so this is not a ranking.</p></div></div>'
+            f'{out}<p class="note">A {term("token", "token")} is not the same size from one model to another.{paid} '
+            f'<a href="{BLOB}RESULTS.md#claude">The same figures as text</a></p></section>')
+
     def compare(self):
-        return f'<main class="wrap"><h1>Compare</h1>{self._speed()}{self._tasks()}{self._memory()}</main>'
+        return (f'<main class="wrap"><h1>Compare</h1>{self._speed()}{self._tasks()}{self._memory()}{self._claude()}'
+                "</main>")
 
     # ---- what I tested
 

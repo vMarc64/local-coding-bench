@@ -72,6 +72,8 @@ class Figures:
         # My ranking and the page of a model are made with pi: another agent only appears in "What I tested".
         mine = [c for c in campaigns if c.get("older") or c.get("planned") or agent(c) in (None, "pi")]
         self.main, self.lone, self.planned = report.organize(mine, self.ranking)
+        self.prices = read_json(root / "prices.json") or {}
+        self.scale = report.scale_rows(self.main, [c for c in self.done if report.with_account(c)], self.prices)
         self.tasks = report.in_order(r["task"] for c in mine if not c.get("older") and not c.get("planned")
                                      for r in c["tasks"])
         self.last = max((c.get("updated") or c["started"])[:16] for c in self.done)
@@ -285,7 +287,7 @@ class Figures:
                        if m not in seen("m")]
         soon_agents = [a for a in dict.fromkeys(agent(c) for c in self.planned) if a and a not in agents]
         main = [list(report.key(s.first)) for s in self.main]
-        main += [list(k) for k in dict.fromkeys((r["m"], r["e"]) for r in sessions if not r["id"]) if list(k) not in main]
+        main += [list(k) for k in dict.fromkeys((r["m"], r["e"]) for r in reversed(sessions) if not r["id"]) if list(k) not in main]
         return {
             "r": sessions, "z": list(SIZES), "f": known + [f for f in efforts if f == "not noted"],
             "a": sorted([*agents, *soon_agents], key=lambda a: (a != "pi", a not in soon_agents, a)),

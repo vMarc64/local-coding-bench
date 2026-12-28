@@ -8,6 +8,7 @@ import io
 import json
 import re
 import shutil
+import statistics
 import sys
 import tempfile
 import unittest
@@ -22,7 +23,8 @@ from lib.tasks import TASKS  # noqa: E402
 from lib.website.figures import Figures  # noqa: E402
 from test_report import FAKE, MINIMAL  # noqa: E402
 
-HAND = ("README.md", "HOW_TO_READ.md", "ANALYSIS.md", "ranking.json", "gaps.json", "prompts.json", "package.json")
+HAND = ("README.md", "HOW_TO_READ.md", "ANALYSIS.md", "ranking.json", "gaps.json", "prompts.json", "package.json",
+        "prices.json")
 
 
 class Page(HTMLParser):
@@ -243,6 +245,34 @@ class Site(unittest.TestCase):
         self.assertIn("mini-bug/prompt.md", out.getvalue())
         self.assertIn("Encore une phrase.", page)
         self.assertEqual(page.count("<summary>English translation</summary>"), len(TASKS) - 1)
+
+    def test_claude_is_apart_and_without_memory(self):
+        pages, figures = self.pages(), Figures(self.root)
+        compare, scale = pages["compare.html"].split('id="claude"')
+        scale = scale.split("</section>")[0]
+        results = (self.root / "RESULTS.md").read_text(encoding="utf-8").split('<a id="claude"></a>')[1]
+        self.assertNotIn("Claude Opus", compare + pages["index.html"])
+        self.assertIn('href="compare.html#claude"', pages["index.html"])
+        self.assertEqual([task for task, _ in figures.scale], ["mini-bug", "pc-swe-openjarvis-465"])
+        for _, entries in figures.scale:
+            who = [(e["model"], e["engine"]) for e in entries]
+            self.assertEqual([m for m, _ in who[:3]], ["Claude Haiku 5.5", "Claude Sonnet 5.6", "Claude Opus 5.6"])
+            self.assertIn(("Muse Glimmer 1.5 30B", "Citri"), who)
+            self.assertIn(("Muse Glimmer 1.5 30B", "llama.cpp"), who)
+            for e in entries:
+                for show, values in ((report.duration, [r["seconds"] for r in e["runs"]]),
+                                     (report.number, [r["tokens_out"] for r in e["runs"]]),
+                                     (lambda v: report.number(v, 3), e["prices"])):
+                    if values:
+                        self.assertIn(show(statistics.median(values)), scale)
+                        self.assertIn(show(statistics.median(values)), results)
+        self.assertEqual(scale.count("none, local"), 2 * 3)
+        self.assertNotRegex(scale, r"GiB|not measured|unknown")
+        for c in report.load(self.root / "results"):
+            if report.with_account(c):
+                self.assertFalse(c["memory"] or any("memory" in r for r in c["tasks"]))
+                own = (self.root / "CAMPAIGNS.md").read_text(encoding="utf-8").split(f'<a id="{c["id"]}"></a>')[1]
+                self.assertNotIn("GiB", own.split("</details>")[0])
 
     def test_nothing_private_nor_borrowed(self):
         hidden = [l.strip() for p in (ROOT / "tasks").rglob("hidden/**/*") if p.is_file()
