@@ -1,6 +1,6 @@
 # Third-party sources
 
-No third-party code or test is stored in this repository. It is downloaded from its public source, at a pinned
+Except the two fonts of the site, nothing from a third party is stored in this repository: no code, no test. It is downloaded from its public source, at a pinned
 version, when you run the bench. No reference solution is published here.
 
 | What | Source | Pinned at | License |
@@ -13,6 +13,7 @@ version, when you run the bench. No reference solution is published here.
 | Other agent compared | [Claude Code](https://code.claude.com/docs) `@anthropic-ai/claude-code` | 2.1.352 | Anthropic's, proprietary; installed from npm, not stored here |
 | Filler of the speed test | [lodash](https://github.com/lodash/lodash) `lodash.js` | 4.18.1 | MIT |
 | Filler past the end of lodash.js (180K) | [protobuf.js](https://github.com/protobufjs/protobuf.js) `dist/protobuf.js` | 7.6.6 | BSD-3-Clause |
+| Fonts of the site | [Geist and Geist Mono](https://github.com/vercel/geist-font), Latin subset, stored in `lib/website/assets/fonts/` | | OFL-1.1, texts beside the fonts |
 
 Changes made to the Terminal-Bench task: the instruction is preceded by a short French header; its canary comment
 line and the sentence giving a time limit are removed; the agent's image copies the project at run time instead of

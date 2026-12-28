@@ -125,8 +125,8 @@ def describe_campaign(args, server, data):
     name = re.split(r"[/\\]", server["model"])[-1]
     collected = {
         "hardware": meta.hardware(),
-        "engine": {"name": "Anthropic API" if args.account else "llama.cpp" if server["build"] else "unknown",
-                   "version": server["build"] or "unknown"},
+        "engine": {"name": "Anthropic API"} if args.account else  # it has no version I can read
+        {"name": "llama.cpp" if server["build"] else "unknown", "version": server["build"] or "unknown"},
         "model": {"name": name, "files": files},
         "settings": {"effort": args.effort} if args.account else
         {"context": server["context"], "max_output_tokens": server["max_tokens"],
@@ -264,6 +264,8 @@ def run_within_quota(args, server, data, task, number, log):
     book(after)
     ledger.write_text(json.dumps(quota))
     record["week_share"] = round(max(0, after - before), 4)  # what the run used, not where my week stands
+    if record.get("context_window"):  # the one Claude Code says it works with
+        data["settings"]["context"] = record["context_window"]
     save(data)
     print(f"week used: {before:.0%} before, {after:.0%} after; the bench in all: {quota['spent'] * 100:.0f} points",
           flush=True)
@@ -363,6 +365,12 @@ def command_run(args):
     print(f"done in {time.monotonic() - started:.0f} s: {RESULTS / data['file']}")
 
 
+def command_report(args):
+    from lib import website  # only here: nothing else needs the site
+    files = report.write(ROOT, args.out)
+    print(f"RESULTS.md, CAMPAIGNS.md and {website.write(ROOT, args.out)} pages of docs/ written from {files} files")
+
+
 def command_check(args):
     """Build every image, then run the hidden tests on the untouched projects: each task must fail."""
     work = Path(args.work).resolve()
@@ -415,10 +423,9 @@ def main():
     dry = commands.add_parser("dry-run", help="Claude Code against a fake server: nothing leaves, the guard holds")
     dry.add_argument("--thinking-format", choices=["qwen-chat-template"])
     dry.set_defaults(do=command_dry_run)
-    table = commands.add_parser("report", help="write RESULTS.md and CAMPAIGNS.md from results/")
+    table = commands.add_parser("report", help="write RESULTS.md, CAMPAIGNS.md and the site (docs/) from results/")
     table.add_argument("--out", type=Path, help="folder to write them in (default: here)")
-    table.set_defaults(do=lambda a: print(f"RESULTS.md and CAMPAIGNS.md written from "
-                                          f"{report.write(ROOT, a.out)} files"))
+    table.set_defaults(do=command_report)
     for p in (run, check, dry):
         p.add_argument("--work", default=str(ROOT / "work"), help="downloads and trial folders")
     args = parser.parse_args()

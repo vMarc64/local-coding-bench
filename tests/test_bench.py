@@ -141,7 +141,8 @@ class Run(unittest.TestCase):
         self.assertFalse([k for k in run if k in ("week_before", "week_after", "week_used")], "my usage is not published")
         self.assertIn("cost_usd", run)
         self.assertEqual(run["model_answered"], ["claude-sonnet-5-6"])
-        self.assertEqual((data["settings"], data["engine"]["name"]), ({"effort": "high"}, "Anthropic API"))
+        self.assertEqual((data["settings"], data["engine"]),
+                         ({"effort": "high", "context": run["context_window"]}, {"name": "Anthropic API"}))
         self.assertTrue(data["harness"]["settings"]["account"])
         with self.assertRaisesRegex(SystemExit, "4 points"):  # 0.08 to 0.12: over the limit, the run is kept
             self.run_bench(None, *options, only="made-up")

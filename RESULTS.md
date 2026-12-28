@@ -24,7 +24,6 @@ Ranked for my own use on this PC, not a general ranking. [Why](ANALYSIS.md#ranki
 |---|---|---|---|---|---|---|---|---|
 | [Neutrino-2](https://huggingface.co/FermionResearch/Neutrino-2/blob/main/neutrino-2-mac.weights) (Mac M5 Pro, 24 GB) | [fermion-research](https://pypi.org/project/fermion-research/0.3.42/) | Another machine: a Mac | 128K | 60K: 54 · 120K: 46 | not run | not run | 5.9 GiB of PC memory | [see](#neutrino-2-fermion-research) |
 | [Qwen4 35B-A3B](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS) | [Citron](https://github.com/rekaXua/citron_windows/tree/6371b28) | Set aside | 128K | not measured | not run | not run | 17.8 GiB on the card, PC memory of the server not measured | [see](#qwen4-35b-a3b-citron) |
-| Claude | Anthropic API | To come | - | not measured | not run yet | not run yet | not measured | - |
 
 Older models, which I will not run again: [Models tried before](#older-models).
 

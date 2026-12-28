@@ -26,7 +26,10 @@ QUESTION = ("Write a JavaScript function `rollingMedian(values, windowSize)` whi
 def request_text(size, run):
     text = "\n".join(f.read_text(encoding="utf-8").replace("\r\n", "\n") for f in (LODASH, MORE))
     filler = text[:SIZES[size]]
-    filler = filler[:filler.rfind("\n")]
+    return around(filler[:filler.rfind("\n")], size, run)
+
+
+def around(filler, size, run):
     # The run number comes first so that no server can reuse a cached prefix from a previous request.
     return (f"Speed run {run}-{size}.\n\nHere is the beginning of lodash.js (lodash, MIT license):\n\n"
             f"```js\n{filler}\n```\n\n{QUESTION}")

@@ -269,15 +269,15 @@
     "gpu": "AMD Radeon RX 7900 XT | driver 32.0.32031.5009"
   },
   "engine": {
-    "name": "Anthropic API",
-    "version": "unknown"
+    "name": "Anthropic API"
   },
   "model": {
     "name": "claude-opus-5-6",
     "files": []
   },
   "settings": {
-    "effort": "high"
+    "effort": "high",
+    "context": 1000000
   },
   "harness": {
     "name": "claude-code",

@@ -10,7 +10,7 @@ Needs: Git (with Git Bash on Windows), Node 22.19 or later, Python 3.12, Docker 
 npm ci
 python bench.py check      # builds the containers; each untouched project must fail its hidden tests
 python bench.py run --label my-gpu-my-model --base-url http://127.0.0.1:8080/v1 --server-log server.log
-python bench.py report      # writes RESULTS.md and CAMPAIGNS.md from results/
+python bench.py report      # writes RESULTS.md, CAMPAIGNS.md and the site in docs/ from results/
 ```
 
 One `run` command plays everything for one configuration: the speed test 3 times per size, `mini-bug` and
@@ -127,7 +127,17 @@ The summary is my ranking. It comes from `ranking.json`: one entry per model and
 ranked, `rank`. A model which is not in it appears below the ranking as "Not ranked yet"; one with only older tests goes
 to "Models tried before".
 
-`python -m unittest discover -s tests` checks the report, with a made-up model added then removed, and every link
+The same command writes the site in `docs/`: plain pages which load nothing from another site. To read it, open
+`docs/index.html`, or run `python -m http.server --bind 127.0.0.1 --directory docs 8100`. A new model gets its own page.
+The code is in `lib/website/`; do not edit `docs/`.
+
+A figure which is missing is shown as "not measured", never as 0. When I know why, the reason is in `gaps.json`: `model`,
+`engine`, `reason`, and `setting` or `size` when it is only about those. `only` is the one model an engine can run, and
+`asked` the models shown with this reason. The prompts of the page "Tasks" are read from the code which sends them; `prompts.json` holds the sentences around them
+and the English translations, each with the start of the sha256 of its original. A prompt which changed is shown without
+its translation, and the command prints a warning. A `planned` file can name its models in `planned_models`.
+
+`python -m unittest discover -s tests` checks the report and the site, with a made-up model added then removed, and every link
 between the pages.
 
 ## Safety

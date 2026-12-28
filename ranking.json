@@ -7,6 +7,5 @@
   {"rank": 5, "model": "DeepSeek V4.1 Flash", "engine": "Maya", "use": "Too slow on this PC, not planned for now"},
   {"rank": 5, "model": "DeepSeek V4.1 Flash", "engine": "llama.cpp", "use": "Too slow on this PC, not planned for now"},
   {"model": "Neutrino-2", "engine": "fermion-research", "use": "Another machine: a Mac"},
-  {"model": "Qwen4 35B-A3B", "engine": "Citron", "use": "Set aside"},
-  {"model": "Claude", "engine": "Anthropic API", "use": "To come"}
+  {"model": "Qwen4 35B-A3B", "engine": "Citron", "use": "Set aside"}
 ]
