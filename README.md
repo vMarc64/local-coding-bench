@@ -72,9 +72,16 @@ model file checksums on llama.cpp, agent version). Give the rest with `--meta`; 
 ### Safety
 
 The programs written by the model only run inside containers **without network**, limited in memory and CPU, with
-nothing mounted from your disk and no environment variable of your machine. The agent can read and write files in
-its own trial folder, and its only shell command is `docker exec` into its own container (`agent/guard.ts`).
-The agent program itself runs on your machine.
+nothing mounted from your disk and no environment variable of your machine.
+
+The agent program itself runs on your machine, with your rights. A guard (`agent/guard.ts`, tested by `npm test`)
+refuses file paths outside the trial folder and every shell command other than `docker exec` into the trial's
+container. **It is a command filter, not a sandbox**: a way around it may remain. Run the bench on a machine or a
+virtual machine where nothing private can be read, above all when the model server is not yours.
+
+The guard was tightened after the published runs: the earlier version let some commands read files outside the trial
+folder. We checked the commands of the 41 published task runs: none did, and all 686 shell commands which ran then are
+still accepted.
 
 ## Our configurations
 

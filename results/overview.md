@@ -2,7 +2,7 @@
 
 **The machine** (one machine only): AMD Radeon RX 7900 XT, 20 GB · Intel Core i5-13600KF · 64 GB DDR4-3200 · Windows 11.
 
-**The test**: the same harness (pi 1.8.0) and the same three coding tasks for every setup: `mini-bug` (small), `pc-swe-openjarvis-465` (medium) and `tb3-bun-sourcemap-leak` (hard, the one that separates). Solved means every hidden test passes. The agent runs bare: pi alone, with no added instructions, skills, extensions or MCP, except the bench guard that keeps it inside the task folder.
+**The test**: the same harness (pi 1.8.0) and the same three coding tasks for every setup: `mini-bug` (small), `pc-swe-openjarvis-465` (medium) and `tb3-bun-sourcemap-leak` (hard, the one that separates). Solved means every hidden test passes. The agent runs bare: pi alone, with no added instructions, skills, extensions or MCP, except the bench guard, which filters its commands and file paths (a filter, not a sandbox; tightened after these runs, see Safety in the README).
 
 In the first table, times are medians per task and speeds are the raw speed test with 60K tokens of context already filled.
 
