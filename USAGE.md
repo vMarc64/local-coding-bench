@@ -69,6 +69,10 @@ the other figures), `from_notes` (the raw file is lost), `time_unknown` (only th
 PC), `result` (shown in the summary when there is no speed), `planned` (a line in the summary, no figures), `kept` (true: the setting I keep, shown in bold; a
 later file with the same setting and `false` ends it).
 
+The summary is my ranking. It comes from `ranking.json`: one entry per model and engine, with `use` and, when it is
+ranked, `rank`. A model which is not in it appears below the ranking as "Not ranked yet"; one with only older tests goes
+to "Models tried before".
+
 `python -m unittest discover -s tests` checks the report, with a made-up model added then removed, and every link
 between the pages.
 

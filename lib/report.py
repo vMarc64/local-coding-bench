@@ -1,4 +1,4 @@
-"""RESULTS.md and CAMPAIGNS.md from results/*.json: figures only, no opinion.
+"""RESULTS.md and CAMPAIGNS.md from results/*.json, and my ranking from ranking.json.
 
 One file is one measurement session. Everything is grouped here by model and engine: a file with a new model or engine
 makes its own section and its own line in the summary. What the figures mean is in HOW_TO_READ.md, what I conclude from
@@ -16,6 +16,7 @@ TASKS = {
                                "9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak"),
     "deb-swe-nanobot-4129": ("nanobot", "https://github.com/HKUDS/nanobot/pull/4129"),
 }
+TYPICAL = "pc-swe-openjarvis-465"  # the task of average length: its time is in the summary
 SPILL = 0.5  # GiB of shared memory above the lowest seen for this model and engine: marked as spilled
 
 
@@ -87,7 +88,8 @@ def natural(text):
 def bits(x):
     """'K q8_0, V q8_0' -> 8 bits."""
     found = re.fullmatch(r"K (\w+), V \1", x or "")
-    return f"{ {'q8_0': 8, 'q4_0': 4, 'f16': 16}[found[1]] } bits" if found else x
+    size = {"q8_0": 8, "q4_0": 4, "f16": 16}.get(found[1]) if found else None
+    return f"{size} bits" if size else x
 
 
 def window(n):
@@ -298,7 +300,7 @@ def wait(rows):
 def speed_cells(s, c, rows):
     ranges = [x for r in rows for x in r.get("read_range", [])]
     reading = speed([r.get("read_tps") for r in rows])
-    if ranges:
+    if ranges and reading:
         reading += f" ({number(min(ranges))}-{number(max(ranges))})"
     return [when(c), runs(rows), reading, speed([r.get("write_tps") for r in rows]), wait(rows),
             s.spill(most(memory(r, "server_gpu_shared_gib") for r in rows))]
@@ -571,51 +573,89 @@ def headline(s):
     return " · ".join(f"{x}: {number(statistics.median(points[x]))}" for x in sizes) or result
 
 
-def summary(sections, columns, planned, lone):
-    rows = []
+def cost(s):
+    """The most memory seen with the setting shown: on the card, and in the PC."""
+    group = s.played()[0] if s.configs else s.now or s.older
+    found = [r.get("memory") or {} for c in group for r in c["speed"] + c["tasks"]]
+    found += [m for c in group for m in c["memory"]]
+    card, server, whole = (most(m.get(k) for m in found) for k in (
+        "server_vram_gib", "server_ram_gib", "ram_used_gib"))
+    if card is None and server is None:
+        return None
+    parts = [f"{gib(card)} on the card"] if card is not None else []
+    parts.append(f"{gib(server)} of PC memory" if server is not None else "PC memory of the server not measured"
+                 + (f" (whole PC: {gib(whole)})" if whole is not None else ""))
+    return ", ".join(parts)
+
+
+def windows(s):
+    """The window of the setting shown, in bold when I keep it; every window for older tests."""
+    if s.now:
+        c = s.played()[0][0] if s.configs else s.first
+        text = window(c["settings"].get("context"))
+        return f"**{text}**" if config(c) in s.kept else text
+    sizes = sorted({c["settings"].get("context") or 0 for c in s.older})
+    return " to ".join(dict.fromkeys(window(n) for n in (sizes[0], sizes[-1])))
+
+
+def tasks_solved(s, columns):
+    lines = []
+    for name in columns:
+        now = [r for g in s.played()[:1] for c in g for r in c["tasks"] if r["task"] == name]
+        old = [r for c in s.older for r in c["tasks"] if r["task"] == name]
+        if now or old:
+            short = TASKS[name][0] if name in TASKS else name
+            lines.append(short + (f" **{solved(now)}**" if now else "") + (f" (older: {solved(old)})" if old else ""))
+    return "<br>".join(lines) or "not run"
+
+
+def summary(sections, columns, planned, ranking):
+    """My ranking, from ranking.json; what has no rank comes below."""
+    ranked, others = [], []
     for s in sections:
         c = s.played()[0][0] if s.configs else s.first
-        files = list(dict.fromkeys(filter(None, (x["model"].get("quantization") for x in s.now or s.older))))
+        place = ranking.get(key(c), {})
         machine = f" ({c['machine']})" if c.get("machine") else ""
-        row = [link(model(c), c["model"].get("source")) + machine, ", ".join(files) or "-",
-               link(engine(c), c["engine"].get("source")),
-               s.name(c) if s.now else "depends on the test", headline(s)]
-        for name in columns:
-            now = [r for g in s.played()[:1] for x in g for r in x["tasks"] if r["task"] == name]
-            old = [r for x in s.older for r in x["tasks"] if r["task"] == name]
-            cell = f"**{solved(now)}**" if now else "" if old else "not run"
-            if old:
-                cell += (" · " if now else "") + "older: " + solved(old)
-            row.append(cell)
-        rows.append([*row, f"[see](#{'older-models' if s in lone else s.id})"])
-    rows += [[model(c), "-", engine(c), "-", None, *["not run yet"] * len(columns), "-"]
-             for c in planned]
-    return table(["Model", guide("File", "file"), "Engine",
-                  guide("Window and draft", "window"),
-                  guide("Writing (tok/s) by tokens already there",
-                        "writing"),
-                  *[task_name(n) for n in columns], "Results"], rows)
+        times = [r["seconds"] for g in s.played()[:1] for x in g for r in x["tasks"] if r["task"] == TYPICAL]
+        row = [link(model(c), c["model"].get("source")) + machine, link(engine(c), c["engine"].get("source")),
+               place.get("use", "Not ranked yet"), windows(s), headline(s), tasks_solved(s, columns),
+               duration(statistics.median(times)) if times else "not run", cost(s), f"[see](#{s.id})"]
+        if place.get("rank"):
+            ranked.append([str(place["rank"]), *row])
+        else:
+            others.append(row)
+    others += [[model(c), engine(c), ranking.get(key(c), {}).get("use", "To come"), "-", None, "not run yet",
+                "not run yet", None, "-"] for c in planned]
+    head = ["Model", "Engine", "I use it for", guide("Window", "window"),
+            guide("Writing (tok/s) at 60K, 120K, 180K", "writing"), guide("Tasks solved", "solved"),
+            guide(f"Time for {TASKS[TYPICAL][0]}", "median"), guide("What it costs", "cost"), "Results"]
+    out = []
+    if ranked:
+        out += ["Ranked for my own use on this PC, not a general ranking. [Why](ANALYSIS.md#ranking).",
+                table(["Rank", *head], ranked)]
+    if others:
+        out += ["**Not ranked**", table(head, others)]
+    return "\n\n".join(out)
 
 
-def organize(campaigns):
-    """Models which ran the coding tasks first, then by date of first measurement; only older tests: last."""
+def organize(campaigns, ranking):
+    """Sections in the order of my ranking, then by date; models with only older tests and no place in it: last."""
     groups = {}
     for c in campaigns:
         if not c.get("planned"):
             groups.setdefault(key(c), []).append(c)
     sections = [Section(g) for g in groups.values()]
-    start = {}
-    for s in sections:
-        for c in s.now:
-            start[model(c)] = min(start.get(model(c), "9"), c["started"])
-    lone = [s for s in sections if model(s.first) not in start]
-    main = [s for s in sections if s not in lone]
-    played = {model(s.first) for s in main if any(c["tasks"] for c in s.now)}
-    main.sort(key=lambda s: (model(s.first) not in played, start[model(s.first)], not s.now, s.first["started"]
-                             if not s.now else s.now[0]["started"]))
-    lone.sort(key=lambda s: key(s.first))
-    known = {model(s.first) for s in sections}
-    return main, lone, [c for c in campaigns if c.get("planned") and model(c) not in known]
+    planned = [c for c in campaigns if c.get("planned") and model(c) not in {model(s.first) for s in sections}]
+    lost = set(ranking) - set(groups) - {key(c) for c in planned}
+    if lost:
+        raise SystemExit("ranking.json: no result for " + ", ".join(" on ".join(k) for k in sorted(lost)))
+    known = {name for name, _ in ranking} | {model(s.first) for s in sections if s.now}
+    order = list(ranking)
+    main = [s for s in sections if model(s.first) in known]
+    main.sort(key=lambda s: (order.index(key(s.first)) if key(s.first) in ranking else len(order),
+                             (s.now or s.older)[0]["started"]))
+    lone = sorted((s for s in sections if s not in main), key=lambda s: key(s.first))
+    return main, lone, planned
 
 
 # ---- CAMPAIGNS.md: every file, every run
@@ -722,15 +762,16 @@ def campaign(c):
 
 # ---- writing the two pages
 
-def pages(campaigns):
-    main, lone, planned = organize(campaigns)
+def pages(campaigns, ranking):
+    main, lone, planned = organize(campaigns, ranking)
     done = [c for c in campaigns if not c.get("planned")]
     columns = in_order(r["task"] for c in done if not c.get("older") for r in c["tasks"])
     last = max((c.get("updated") or c["started"])[:16] for c in done)
     generated = "Generated by `python bench.py report` from `results/`: do not edit."
     last = "Last measurement: " + when({"started": last}) + ". "
     results = ["# Results", last + generated,
-               heading(2, "Summary", "summary"), summary(main + lone, columns, planned, lone),
+               heading(2, "Summary", "summary"), summary(main, columns, planned, ranking),
+               *(["Older models, which I will not run again: [Models tried before](#older-models)."] if lone else []),
                *[section(s, columns) for s in main]]
     if lone:
         results += [heading(2, "Models tried before", "older-models"), older_tables(lone)]
@@ -746,7 +787,10 @@ def write(root, out=None):
     campaigns = load(root / "results")
     if not any(not c.get("planned") for c in campaigns):
         raise SystemExit("no results yet")
+    path = root / "ranking.json"
+    entries = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    ranking = {(x["model"], x["engine"]): x for x in sorted(entries, key=lambda x: x.get("rank") or len(entries) + 1)}
     out = out or root
-    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns)):
+    for name, text in zip(("RESULTS.md", "CAMPAIGNS.md"), pages(campaigns, ranking)):
         (out / name).write_text(text, encoding="utf-8", newline="\n")
     return len(campaigns)

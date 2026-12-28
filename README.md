@@ -5,7 +5,7 @@ measured, failures included.
 
 | Page | What is in it |
 |---|---|
-| [RESULTS.md](RESULTS.md) | The figures: a summary, then one section per model and engine |
+| [RESULTS.md](RESULTS.md) | The figures: my ranking, then one section per model and engine |
 | [HOW_TO_READ.md](HOW_TO_READ.md) | What each figure means and how I compute it |
 | [ANALYSIS.md](ANALYSIS.md) | What I conclude from them, with the date |
 | [CAMPAIGNS.md](CAMPAIGNS.md) | The details: every session, every run, the exact commands |

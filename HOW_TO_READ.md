@@ -110,6 +110,13 @@ Fewer bits take less room, and may cost accuracy.
 The effort tells the model to think little (low) or a lot (high, xhigh) before it answers. The limit is the number of
 thinking tokens I ask it not to exceed. "-": no such setting.
 
+<a id="cost"></a>
+
+### What it costs
+
+In the summary: the most memory the model server took with the setting shown, on the graphics card and in the PC.
+"Whole PC" counts every program running; I give it when the server alone was not measured.
+
 <a id="spill"></a>
 
 ### On the card, shared memory, spilled
@@ -171,4 +178,5 @@ others. The "What differs" column tells why.
 | does not fit in the window | The conversation would be larger than the window |
 | from my notes | I no longer have the raw file, only my report |
 | cut at 90 min | The time limit stopped the run |
+| stopped by my memory guard | My own safety stop: it ends a test when less than 8 GiB of PC memory is free |
 | slowed server | The server was slow during this run: the time is not typical |

@@ -36,6 +36,7 @@ class Report(unittest.TestCase):
         (self.root / "results").mkdir()
         for f in (ROOT / "results").glob("*.json"):
             shutil.copy(f, self.root / "results")
+        shutil.copy(ROOT / "ranking.json", self.root)
         for name in ("HOW_TO_READ.md", "ANALYSIS.md", "README.md"):
             (self.root / name).write_text("by hand", encoding="utf-8")
 
@@ -55,7 +56,8 @@ class Report(unittest.TestCase):
         self.assertIn("## Fake Model 12B on FakeEngine", results)
         summary = next(l for l in results.splitlines() if l.startswith("| [Fake Model 12B]"))
         self.assertIn("60K: 50", summary)
-        self.assertIn("**1/1**", summary)
+        self.assertIn("Not ranked yet", summary)
+        self.assertIn("mini-bug **1/1**", summary)
         self.assertIn("(#fake-model-12b-fakeengine)", summary)
         self.assertIn("fake -c 65536", details)
         dated = re.compile(r"^Last measurement.*$", re.M)
@@ -97,6 +99,36 @@ class Report(unittest.TestCase):
         for page in self.pages():
             tables = "\n".join(l for l in page.splitlines() if l.startswith("| ") and "Note |" not in l)
             self.assertEqual(re.findall(r"\b(?:[6-9]\d|\d{3,}) s\b", tables), [])
+
+    def test_ranking_is_data(self):
+        def order():
+            text = self.pages()[0].split('<a id="older-models">')[0]
+            return re.findall(r"^\| (\d+) \| \[([^]]+)\]\([^)]*\) \| \[([^]]+)\]", text, re.M)
+        path = self.root / "ranking.json"
+        ranking = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(order(), [(str(x["rank"]), x["model"], x["engine"]) for x in ranking if x.get("rank")])
+        ranking[0]["rank"], ranking[1]["rank"] = 2, 1
+        ranking[1]["use"] = "Something new"
+        path.write_text(json.dumps(ranking), encoding="utf-8")
+        self.assertEqual(order()[0], ("1", ranking[1]["model"], ranking[1]["engine"]))
+        self.assertIn("| Something new |", self.pages()[0])
+        path.write_text(json.dumps([{"rank": 1, "model": "Typo", "engine": "Citri"}]), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            self.pages()
+        path.unlink()
+        self.assertIn("Not ranked yet", self.pages()[0])
+
+    def test_older_models_are_not_in_the_summary(self):
+        summary = self.pages()[0].split("## Summary")[1].split("\n## ")[0]
+        for name in ("Qwen3-Coder", "gpt-oss", "Qwen3.8", "Qwen3.5"):
+            self.assertNotIn(name, summary)
+        self.assertEqual(summary.count("(#older-models)"), 1)
+
+    def test_unusual_data(self):
+        self.assertEqual(report.bits("K q5_1, V q5_1"), "K q5_1, V q5_1")
+        odd = {**FAKE, "speed": [{"size": "60K", "runs": 3, "read_range": [900, 1100], "write_tps": 50.0}]}
+        self.add("2027-03-01T1000_fake.json", odd)
+        self.assertIn("| 60K | 2027-03-01 10:00 | 3 | not measured | 50.0 |", self.pages()[0])
 
     def test_hand_written_pages_are_never_touched(self):
         self.pages()

@@ -3,13 +3,21 @@
 My reading of the [results](RESULTS.md), with the date of each conclusion. A new measurement can change one: I then
 date it again. The words are explained in [HOW_TO_READ.md](HOW_TO_READ.md).
 
-## What I keep
+<a id="ranking"></a>
 
-| For | I keep | Since |
-|---|---|---|
-| Muse | Citri, 256K window | 2026-12-28 |
-| Muse, if Citri does not work | llama.cpp, 256K, no draft | 2026-12-28 |
-| Qwen4 | llama.cpp, 128K, MTP draft with a depth of 2 | 2026-12-27 |
+## Why I rank them this way · 2026-12-28
+
+[My ranking](RESULTS.md#summary) is for my own use, on this PC. It does not say which model is the best.
+
+1. **Muse on Citri**, my main choice for coding and testing. The three tasks do not explain it: Muse and Qwen solve the
+   same ones, and tb3 does not separate them. My preference comes from using it, and from other private tests, whose results
+   I do not publish.
+2. **Qwen4 on llama.cpp**, for precise jobs where speed counts. It reads faster than Muse on Citri and takes less time
+   on openjarvis, but not on the two other tasks.
+3. **Muse on llama.cpp**, when Citri does not work. The same model, much slower, but steady: the same figures in the
+   afternoon and at night.
+4. **Nano**, then 5. **DeepSeek V4.1 Flash**. On paper they should be better than Muse, but at what price? What I have
+   is too slow or not finished, so both are to be tested again.
 
 ## Muse
 
@@ -134,8 +142,8 @@ Tables: [current series](RESULTS.md#muse-glimmer-1-5-30b-llama-cpp-tasks), [olde
 
 ### Muse and Qwen: no visible difference in quality · 2026-12-28
 
-Both solve the two easier tasks every time. On tb3, their runs overlap, between 24 and 34 tests. With so few runs, I do
-not rank them.
+Both solve the two easier tasks every time. On tb3, their runs overlap, between 24 and 34 tests. With so few
+runs, this bench alone cannot rank them: [my ranking](#ranking) comes from elsewhere.
 
 nanobot, another public task, separates nothing: every model tried on 2026-12-21 got 59/62.
 
@@ -176,12 +184,22 @@ Table: [speed on Citri](RESULTS.md#muse-glimmer-1-5-30b-citri-speed).
 
 <a id="nano"></a>
 
-### Nano 95B: too big for my PC · 2026-12-27
+### Nano 95B: stopped by my own guard, to be tested again · 2026-12-28
 
-The Maya-M version does not fit: my memory guard stopped it during its first requests. Two other versions ran and
-solved mini-bug, but slowly. I did not run the longer tasks.
+I tried the Maya-M version once, on 2026-12-27, with 8 GB of RAM allowed to the model and the PC in use. My memory
+guard stopped it during its first requests, before any measurement. This does not prove that it cannot run here: I have
+not tried other settings. Two other versions ran on llama.cpp and solved mini-bug, but slowly. I did not run the longer
+tasks.
 
 Tables: [Maya-M](RESULTS.md#nemochonk-nano-95b-maya-memory), [the two others](RESULTS.md#nemochonk-nano-95b-llama-cpp-older).
+
+<a id="deepseek"></a>
+
+### DeepSeek V4.1 Flash: it works, far too slowly so far · 2026-12-28
+
+On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. I cannot use it with those settings. To be tested again.
+
+Tables: [on Maya](RESULTS.md#deepseek-v4-1-flash-maya-older), [on llama.cpp](RESULTS.md#deepseek-v4-1-flash-llama-cpp-older).
 
 <a id="neutrino"></a>
 
@@ -201,7 +219,8 @@ Tables: [speed](RESULTS.md#neutrino-2-fermion-research-speed), [checks](RESULTS.
   Qwen3-Coder did no better with three other agents.
 - **Qwen3.8 27B**: one ticket out of three.
 - **Qwen3.5 27B and 9B**: tried only on small requests.
-- **DeepSeek V4.1 Flash**: it solves mini-bug, in 45 to 80 minutes. Unusable on my machine.
+
+I will not run them again.
 
 Table: [models tried before](RESULTS.md#older-models).
 
