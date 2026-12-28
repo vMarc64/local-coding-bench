@@ -5,8 +5,8 @@
  "engine": "Maya (HIP) 1.2.32 (83f43b7, built here)",
  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
  "text": [
-  "**It does not fit** on a 20 GB card with 64 GB of PC RAM shared with our everyday work. There is **no speed figure**: our memory guard stopped the engine during its first requests, before the speed test.",
-  "With 46.2 GiB of RAM free, the engine was allowed to keep 8 GiB of the model's experts in RAM beyond the card, the rest being read from the SSD. It loaded in 61 s, then its memory kept growing: 47 s later free RAM went under our 8 GiB floor and everything was stopped. We did not try again with a lower floor. Not tried: making Windows give back the model pages read from the SSD."
+  "**It does not fit** on a 20 GB card with 64 GB of PC RAM shared with my everyday work. There is **no speed figure**: my memory guard stopped the engine during its first requests, before the speed test.",
+  "With 46.2 GiB of RAM free, the engine was allowed to keep 8 GiB of the model's experts in RAM beyond the card, the rest being read from the SSD. It loaded in 61 s, then its memory kept growing: 47 s later free RAM went under my 8 GiB floor and everything was stopped. I did not try again with a lower floor. Not tried: making Windows give back the model pages read from the SSD."
  ],
  "tables": [
   {

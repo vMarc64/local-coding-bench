@@ -1,20 +1,10 @@
-# local-coding-bench
+# My local coding model tests
 
-How fast is your local model at coding, and how often does it actually get the job done? This bench answers with
-the same requests for every configuration, against any server that speaks the OpenAI chat completions API
-(llama.cpp, vLLM, LM Studio, Ollama...).
+I run coding models on my own PC, and I test them: different models, settings, engines and agents. This repo is where
+I keep the results. One machine, my settings, what I measured, including what went wrong.
 
-It measures:
-
-- **three coding tasks**, done by a coding agent ([pi](https://github.com/earendil-works/pi)) and checked by hidden
-  tests: total time, tokens written (thinking included), tests passed, largest context used, GPU and PC memory;
-- **raw speed**: one code request at about 2K, 20K and 60K tokens of context (120K and 180K with
-  `--speed-sizes 60K,120K,180K`), read and write tokens per second,
-  GPU memory and spill into system memory.
-
-Never compare speed alone: a model which writes twice as fast can still take longer, or fail.
-
-## Results
+I judge a setup on whole coding tasks first (time, tokens written, hidden tests passed), and on raw speed second, with
+the context already filled, because that is how I use these models every day.
 
 <!-- RESULTS -->
 
@@ -28,64 +18,7 @@ Last measurement: 2026-12-28 05:13. Every run, with all settings, is in [RESULTS
 
 <!-- /RESULTS -->
 
-## Run it on your machine
-
-Needs: Git (with Git Bash on Windows), Node 22.19 or later, Python 3.12, Docker (local, or remote with
-`DOCKER_HOST`), and a model server.
-
-```sh
-npm ci
-python bench.py check      # builds the containers; each untouched project must fail its hidden tests
-python bench.py run --label my-gpu-my-model --base-url http://127.0.0.1:8080/v1 --server-log server.log
-python bench.py report      # writes RESULTS.md and the summary above
-```
-
-One `run` command plays everything for one configuration: the speed test 3 times per size, `mini-bug` and
-`pc-swe-openjarvis-465` 3 times, `tb3-bun-sourcemap-leak` 5 times. Expect from one to several hours. Interrupted
-runs resume where they stopped. Each campaign gets its own file, `results/<date>_<label>.json`: a finished one is never
-overwritten, so `RESULTS.md` keeps the history.
-
-Useful options:
-
-| Option | Use |
-|---|---|
-| `--thinking-format qwen-chat-template` | switch thinking on for Qwen models |
-| `--server-log FILE` | llama.cpp log (`llama-server ... 2> server.log`): read and write speeds during the tasks |
-| `--server-pid N` | record the server's own memory; the GPU memory columns need it (Windows only, `unknown` otherwise) |
-| `--meta FILE.json` | what the bench cannot find alone (see below) |
-| `--only speed` | or `tasks`, or task names |
-| `--context N`, `--model NAME`, `--api-key KEY` | when the server cannot be asked |
-
-The bench sends no sampling settings: they, and the thinking effort, are part of **your** configuration.
-
-The bench records what it can find (system, CPU, GPU and driver on Windows, engine version, sampling defaults and
-model file checksums on llama.cpp, agent version). Give the rest with `--meta`; what is missing is written
-`unknown`, never guessed. No machine name or path, please.
-
-```json
-{"hardware": {"gpu": "...", "gpu_driver": "...", "motherboard": "...", "ram": "...", "disks": "..."},
- "engine": {"command": "llama-server -m model.gguf ..."},
- "model": {"quantization": "..."},
- "settings": {"kv_cache": "...", "placement": "...", "draft": "...", "effort": "...", "reasoning_budget": 0}}
-```
-
-### Safety
-
-The programs written by the model only run inside containers **without network**, limited in memory and CPU, with
-nothing mounted from your disk and no environment variable of your machine.
-
-The agent program itself runs on your machine, with your rights. A guard (`agent/guard.ts`, tested by `npm test`)
-refuses file paths outside the trial folder and every shell command other than `docker exec` into the trial's
-container. **It is a command filter, not a sandbox**: a way around it may remain. Run the bench on a machine or a
-virtual machine where nothing private can be read, above all when the model server is not yours.
-
-The guard was tightened after the published runs: the earlier version let some commands read files outside the trial
-folder. We checked the commands of the 41 published task runs: none did, and all 686 shell commands which ran then are
-still accepted.
-
-## Our configurations
-
-### Hardware
+## My PC
 
 | | |
 |---|---|
@@ -96,48 +29,50 @@ still accepted.
 | Disks | NVMe SSD Crucial P3 1 TB (models) and Samsung 970 EVO 500 GB |
 | OS | Windows 11 Pro, build 26300 |
 | Server | llama.cpp b13501, Vulkan |
-| Agent | pi 1.8.0, no extension besides the bench's guard |
+| Agent | pi 1.8.0, no extension besides my guard |
 
 The task containers ran on a second computer, so that they cost the model machine neither CPU nor memory.
 
-### Muse Glimmer 1.5 30B, Q4_K
+## What I tried so far
 
-File `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB) from
-[meta-models/Muse-Glimmer-1.5-30B-GGUF](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF). Entirely on
-the GPU, no draft model (at 256K of context, the DFlash draft did not fit on the card in our earlier runs).
+| Setup | Verdict | What happened |
+|---|---|---|
+| Muse Glimmer 1.5 30B on Citri, 256K | **Kept** | The fastest way I found to run Muse on this card. [Details](RESULTS.md#citri-the-engine-written-for-muse) |
+| Muse on llama.cpp, 256K, no draft | **Kept as the fallback** | Slow but steady: same figures in the afternoon and at night. [Details](RESULTS.md#why-the-context-window-had-to-shrink-on-a-20-gb-card) |
+| Muse on llama.cpp, 192K, DFlash draft (`dflash2`) | Dropped | Wrote 60 tok/s in the afternoon, 25 at night: it no longer fit on the card, and I did not find why. [Details](RESULTS.md#why-the-context-window-had-to-shrink-on-a-20-gb-card) |
+| Muse on llama.cpp, 256K, DFlash draft | Does not fit | Spills into system memory and writes slower than without a draft. [Details](RESULTS.md#why-the-context-window-had-to-shrink-on-a-20-gb-card) |
+| Muse on llama.cpp, 64K and 128K, other drafts and depths | Dropped | 128K fits and writes faster than without a draft, but my longest conversations go past it. A depth of 15 is slower than no draft at all. [Details](RESULTS.md#all-campaigns) |
+| Muse on llama.cpp, 256K, n-gram draft (`ngram-mod`) | Dropped | Hardly faster than no draft on the speed test (one run). [Details](RESULTS.md#all-campaigns) |
+| Qwen4 35B-A3B on llama.cpp, 128K, MTP draft, depth 2 | **Kept** for Qwen | Stays nearly on the card. [Details](RESULTS.md#qwen4-35b-a3b-mtp-draft-and-context-window-on-a-20-gb-card) |
+| Qwen on llama.cpp, 192K and 256K | Dropped | Works, but spills into system memory and writes slower. [Details](RESULTS.md#qwen4-35b-a3b-mtp-draft-and-context-window-on-a-20-gb-card) |
+| NemoChonk Nano 95B, 3-bit, on Maya | Does not fit | My memory guard stopped it during its first requests: no speed figure. [Details](RESULTS.md#does-not-fit-nano-95b-3-bit-on-a-20-gb-card-with-64-gb-of-ram) |
+| Neutrino-2 by Fermion Research, on a Mac | Speed only | Small and usable, but long to read a filled context. It has not run the coding tasks. [Details](RESULTS.md#neutrino-2-on-a-mac-another-machine-not-part-of-this-bench) |
 
-```sh
-llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off \
-  --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0 \
-  --reasoning-effort high --reasoning-format deepseek --reasoning-budget 8192 --seed 291219
-python bench.py run --label muse-glimmer-30b-q4_k --server-log server.log
-```
+## What I take from it
 
-### Qwen4 35B-A3B, UD-IQ3_XXS, with MTP
+- All three setups in the first table solve the two easier tasks every time. None solves the hard one.
+- Changing the engine did more for Muse than any setting: Citri writes about three times faster than llama.cpp without
+  a draft.
+- On 20 GB, a draft model and a large window fight for the same memory. A setting that just fits in the afternoon may
+  not fit at night.
+- I see no clear difference in quality between Muse and Qwen on so few runs.
 
-Files `UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-0000{1,2}-of-00002.gguf` (28.7 GB) from
-[unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), with its MTP head (speculative
-decoding, 2 tokens). The per-layer token embeddings stay on the CPU and are read on demand. With the draft, the window
-is **128K**: 192K and 256K spill into system memory and write slower (see the note in [RESULTS.md](RESULTS.md)).
+## What I want to try next
 
-```sh
-llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off \
-  --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --reasoning-effort high --reasoning-format deepseek \
-  --reasoning-budget 4096 --seed 291219 --spec-type draft-mtp --spec-draft-n-max 2
-python bench.py run --label qwen4-35b-iq3xxs-mtp2-128k --server-log server.log --thinking-format qwen-chat-template
-```
+The same tasks with Claude models, then the same models in another agent.
 
-`qwen4-35b-iq3xxs-no-mtp-128k` is the same command without the two `--spec` options (speed test only).
+## How I test
 
-## The requests, word for word
+Three coding tasks, done by a coding agent ([pi](https://github.com/earendil-works/pi)) and checked by hidden tests,
+then raw speed at about 2K, 20K and 60K tokens of context (120K and 180K for some settings). I never compare speed
+alone: a model which writes twice as fast can still take longer, or fail.
 
-Our prompts are in French (our daily language); they are reproduced as they were sent. In the two Docker tasks, the
+My prompts are in French, my daily language; they are reproduced as they were sent. In the two Docker tasks, the
 agent is told to run code with `docker exec "$BANC_CONTENEUR" ...`.
 
 ### mini-bug
 
-Ours, 6 hidden tests. A date bug in a 15-line function: every decent model should pass, it checks the setup. The
+Mine, 6 hidden tests. A date bug in a 15-line function: every decent model should pass, it checks the setup. The
 agent has file tools only, no shell.
 
 > Dans `echeances.py`, `prochaine_echeance` rend parfois une mauvaise date (en décembre, après le jour d échéance, la date rendue est fausse). Trouve et corrige le bug, avec le plus petit changement possible, et ajoute un test dans `tests/test_echeances.py` qui échoue avant la correction et réussit après. Lance `python -m pytest -q tests`.
@@ -172,7 +107,7 @@ without its canary comment and its time limit sentence, then the same closing pa
 
 At most 1,024 tokens are written. The run number comes first so that no cached prefix is reused.
 
-## How to read the figures
+### How to read the figures
 
 - Every cell is the **median (minimum-maximum)** of the runs.
 - **Time** is the whole agent session, tool calls included, not only generation.
@@ -181,9 +116,9 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
   all the requests of a run.
 - **Max context**: the largest prompt plus answer of a session.
 - **GPU spill**: system memory used by the GPU (Windows "shared GPU memory"), model server only. 0.3 to 1 GiB was
-  normal in our runs, depending on the model; more means it does not fit on the card.
+  normal in my runs, depending on the model; more means it does not fit on the card.
 
-## Limits
+### Limits
 
 - Three tasks and 3 to 5 runs: enough to see large gaps, not to rank close configurations. One failed run out of 5
   is not a trend.
@@ -194,14 +129,44 @@ At most 1,024 tokens are written. The run number comes first so that no cached p
 - The container images install the latest dependencies allowed by the projects when you build them.
 - The GPU memory columns count the model server only, not what the desktop uses on the same card.
 
-## Add your configuration
+## The exact settings I used
 
-1. Start your server, run `python bench.py run --label <gpu>-<model>-<quant> --base-url ...`.
-2. Send your `results/<date>_<label>.json` in a pull request, made with `--meta` so that it holds your hardware and
-   your exact server command line. The file holds figures and settings only: no code, no path, no machine name.
-3. Do not edit prompts, tasks or limits: otherwise your figures cannot be compared.
+The settings of every other run, Citri included, are in [RESULTS.md](RESULTS.md#all-campaigns).
 
-## Sources and licenses
+### Muse Glimmer 1.5 30B, Q4_K
 
-Our code is under the MIT license. Third-party sources, their versions and licenses:
+File `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB) from
+[meta-models/Muse-Glimmer-1.5-30B-GGUF](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF). Entirely on
+the GPU, no draft model (at 256K of context, the DFlash draft did not fit on the card in my earlier runs).
+
+```sh
+llama-server -m Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf -ngl 99 -fa on --jinja -np 1 --fit off \
+  --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --top-k 64 --min-p 0 \
+  --reasoning-effort high --reasoning-format deepseek --reasoning-budget 8192 --seed 291219
+python bench.py run --label muse-glimmer-30b-q4_k --server-log server.log
+```
+
+### Qwen4 35B-A3B, UD-IQ3_XXS, with MTP
+
+Files `UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-0000{1,2}-of-00002.gguf` (28.7 GB) from
+[unsloth/Qwen4-35B-A3B-GGUF](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF), with its MTP head (speculative
+decoding, 2 tokens). The per-layer token embeddings stay on the CPU and are read on demand. With the draft, the window
+is **128K**: 192K and 256K spill into system memory and write slower (see the note in [RESULTS.md](RESULTS.md)).
+
+```sh
+llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off \
+  --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 -ot per_layer_token_embd=CPU --load-mode mmap --lazy-mode on \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0 --reasoning-effort high --reasoning-format deepseek \
+  --reasoning-budget 4096 --seed 291219 --spec-type draft-mtp --spec-draft-n-max 2
+python bench.py run --label qwen4-35b-iq3xxs-mtp2-128k --server-log server.log --thinking-format qwen-chat-template
+```
+
+`qwen4-35b-iq3xxs-no-mtp-128k` is the same command without the two `--spec` options (speed test only).
+
+## The script
+
+The script is here if you want to reuse it: [USAGE.md](USAGE.md). Read its Safety part first: the agent runs on your
+machine behind a command filter, **not a sandbox**.
+
+My code is under the MIT license. Third-party sources, their versions and licenses:
 [THIRD_PARTY.md](THIRD_PARTY.md). No third-party task is copied here and no solution is published.

@@ -256,7 +256,7 @@ def main():
                      help="context sizes of the speed test, among 2K,20K,60K,120K,180K")
     run.add_argument("--runs", type=int, help="runs per task (default: 3, and 5 for the task that separates)")
     run.add_argument("--note", help="free text kept with the results")
-    run.add_argument("--meta", help="JSON file completing hardware, engine, model and settings (see README)")
+    run.add_argument("--meta", help="JSON file completing hardware, engine, model and settings (see USAGE.md)")
     run.set_defaults(do=command_run)
     check = commands.add_parser("check", help="build the containers and check the tasks, without any model")
     check.set_defaults(do=command_check)

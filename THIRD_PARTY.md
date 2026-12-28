@@ -18,4 +18,4 @@ line and the sentence giving a time limit are removed; the agent's image copies 
 baking it in (`docker/tb3-agent.Dockerfile`); `AGENTS.md` and `.gitignore` are added to the project. The verifier is
 used unchanged.
 
-`tasks/mini-bug` and everything else here is ours, under the MIT license of `LICENSE`.
+`tasks/mini-bug` and everything else here is mine, under the MIT license of `LICENSE`.

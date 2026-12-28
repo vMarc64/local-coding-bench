@@ -1,7 +1,7 @@
 // Which shell commands the agent may run: `docker exec` on the trial container, optionally piped through
 // tail/head/grep/wc reading only the pipe. The command is read the way bash reads it, and whatever bash would
 // expand on the host (variables, ~, wildcards leaving the project) is refused.
-// This is a filter, not a sandbox: see "Safety" in the README.
+// This is a filter, not a sandbox: see "Safety" in USAGE.md.
 
 type Word = { text: string; glob: boolean; brace: boolean; tilde: boolean };
 

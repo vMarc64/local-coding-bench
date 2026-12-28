@@ -782,6 +782,6 @@
     "commit": "659ad78e3d2f"
   },
   "updated": "2026-12-27T23:04:56",
-  "note": "Run 2 of mini-bug was first cut when the server hit a memory cap of our own test harness (committed memory, 22 GiB); the cap was raised and that run played again. During run 2 of tb3 the server slowed from about 120 to 50 tokens per second (part of its GPU memory moved into shared memory; only the desktop also used the card), and to 15 in run 3: the server was restarted and run 3 played again from the start. The time of run 2 is inflated by this. The speed test was measured again at the end of the day: the first one had been taken under that memory cap. Two more tb3 runs (6 and 7) were added later the same day; runs 2 and 5 are kept and marked.",
+  "note": "Run 2 of mini-bug was first cut when the server hit a memory cap of my own test harness (committed memory, 22 GiB); the cap was raised and that run played again. During run 2 of tb3 the server slowed from about 120 to 50 tokens per second (part of its GPU memory moved into shared memory; only the desktop also used the card), and to 15 in run 3: the server was restarted and run 3 played again from the start. The time of run 2 is inflated by this. The speed test was measured again at the end of the day: the first one had been taken under that memory cap. Two more tb3 runs (6 and 7) were added later the same day; runs 2 and 5 are kept and marked.",
   "finished": true
 }
