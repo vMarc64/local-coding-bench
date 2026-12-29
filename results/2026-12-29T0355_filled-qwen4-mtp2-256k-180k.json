@@ -1,0 +1,110 @@
+{
+ "hardware": {
+  "os": "Windows 11 (10.0.26300)",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+  "gpu_driver": "AMD Software 26.12.1",
+  "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+  "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+  "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+ },
+ "engine": {
+  "name": "llama.cpp (Vulkan)",
+  "version": "b13501-76559a2ae",
+  "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 262144 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --load-mode mmap --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2",
+  "title": "llama.cpp",
+  "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
+ },
+ "model": {
+  "name": "qwen4-35b-iq3xxs",
+  "files": [
+   {
+    "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+    "size": 17214963808,
+    "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+   },
+   {
+    "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+    "size": 11520258240,
+    "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+   }
+  ],
+  "quantization": "UD-IQ3_XXS",
+  "title": "Qwen4 35B-A3B",
+  "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+ },
+ "settings": {
+  "context": 262144,
+  "max_output_tokens": 32768,
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0,
+  "seed": 291219,
+  "kv_cache": "K q8_0, V q8_0",
+  "placement": "-ngl 999, -ot per_layer_token_embd=CPU",
+  "draft": "--spec-type draft-mtp --spec-draft-n-max 2",
+  "effort": "high",
+  "reasoning_budget": "4096"
+ },
+ "started": "2026-12-29T03:55:43",
+ "speed": [
+  {
+   "size": "180K",
+   "run": 1,
+   "prompt_tokens": 201556,
+   "completion_tokens": 1024,
+   "seconds": 2103.7,
+   "read_tps": 98.4,
+   "write_tps": 18.5,
+   "memory": {
+    "ram_used_gib": 37.24,
+    "vram_gib": 19.33,
+    "gpu_shared_gib": 4.03,
+    "server_vram_gib": 18.18,
+    "server_gpu_shared_gib": 3.26,
+    "server_ram_gib": 22.34
+   }
+  },
+  {
+   "size": "180K",
+   "run": 2,
+   "prompt_tokens": 201556,
+   "completion_tokens": 1024,
+   "seconds": 2199.14,
+   "read_tps": 93.7,
+   "write_tps": 21.4,
+   "memory": {
+    "ram_used_gib": 37.24,
+    "vram_gib": 19.33,
+    "gpu_shared_gib": 4.03,
+    "server_vram_gib": 18.18,
+    "server_gpu_shared_gib": 3.26,
+    "server_ram_gib": 22.34
+   }
+  },
+  {
+   "size": "180K",
+   "run": 3,
+   "prompt_tokens": 201556,
+   "completion_tokens": 1024,
+   "seconds": 2205.66,
+   "read_tps": 93.8,
+   "write_tps": 18.2,
+   "memory": {
+    "ram_used_gib": 37.24,
+    "vram_gib": 19.33,
+    "gpu_shared_gib": 4.03,
+    "server_vram_gib": 18.18,
+    "server_gpu_shared_gib": 3.26,
+    "server_ram_gib": 22.34
+   }
+  }
+ ],
+ "tasks": [],
+ "note": "Text of my own filling the window before the request (one load, 3 runs).",
+ "limits": {
+  "speed": "Limit: the filled-text sessions of the night of 29 December (60K to 180K, one load per line) read far slower than the sessions of 27 and 28 December with the same server command: 662, 573 and 573 tok/s at 60K in the 128K window against about 2,000 before, and about 148 in the 256K window against 950 to 1,900. Not explained. In the 128K window the server held about 1 GiB more on the card (18.4 against 17.5 GiB); in the 256K window the card was as full as in the faster session, so this does not explain it. My logs do not say where each buffer was. In the 256K window writing is slower too: 37 tok/s at 60K against 76 to 93 before."
+ },
+ "label": "filled-qwen4-mtp2-256k-180k"
+}

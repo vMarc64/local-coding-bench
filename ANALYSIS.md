@@ -16,8 +16,8 @@ date it again. The words are explained in [HOW_TO_READ.md](HOW_TO_READ.md).
    on openjarvis, but not on the two other tasks.
 3. **Muse on llama.cpp**, when Citri does not work. The same model, much slower, but steady: the same figures in the
    afternoon and at night.
-4. **Nano**. On paper it should be better than Muse, but at what price? My tests are not finished: it is the next one to
-   be tested again.
+4. **Nano**. On paper it should be better than Muse, but at what price? I tested it again on 2026-12-29
+   ([below](#nano)) and have not placed it anew yet.
 5. **DeepSeek V4.1 Flash**. Better than Muse on paper too, but too slow with the settings I tried. Not planned for now: Nano
    comes first.
 
@@ -186,21 +186,23 @@ Table: [speed on Citri](RESULTS.md#muse-glimmer-1-5-30b-citri-speed).
 
 <a id="nano"></a>
 
-### Nano 95B: stopped by my own guard, to be tested again · 2026-12-28
+### Nano 95B: it runs on Maya, not placed anew yet · 2026-12-29
 
-I tried the Maya-M version once, on 2026-12-27, with 8 GB of RAM allowed to the model and the PC in use. My memory
-guard stopped it during its first requests, before any measurement. This does not prove that it cannot run here: I have
-not tried other settings. Two other versions ran on llama.cpp and solved mini-bug, but slowly. I did not run the longer
-tasks.
+With Maya 1.2.34, 30 GB of PC memory allowed to the model and the PC left alone, it wrote 41 to 43 tokens per second
+from 20K to 120K. It solved mini-bug 3 times out of 3 and openjarvis 2 out of 3, and passed 34 of 36 tests on tb3 in
+each of 3 runs. With 6 CPU threads it writes 12.5% faster than with the default; the tasks were played without that.
 
-Tables: [Maya-M](RESULTS.md#nemochonk-nano-95b-maya-memory), [the two others](RESULTS.md#nemochonk-nano-95b-llama-cpp-older).
+On 2026-12-27, with 8 GB allowed and the PC in use, my memory guard had stopped it before any measurement. Two other
+versions ran on llama.cpp and solved mini-bug, but slowly. I did not run the longer tasks with those.
+
+Tables: [speed](RESULTS.md#nemochonk-nano-95b-maya-speed), [tasks](RESULTS.md#nemochonk-nano-95b-maya-tasks),
+[memory](RESULTS.md#nemochonk-nano-95b-maya-memory), [the two others](RESULTS.md#nemochonk-nano-95b-llama-cpp-older).
 
 <a id="deepseek"></a>
 
 ### DeepSeek V4.1 Flash: too slow on this PC, not planned for now · 2026-12-28
 
-On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. That is too slow to use, with the settings I tried. I will test
-Nano again first.
+On 2026-12-20, it solved mini-bug, in 45 to 80 minutes. That is too slow to use, with the settings I tried.
 
 Tables: [on Maya](RESULTS.md#deepseek-v4-1-flash-maya-older), [on llama.cpp](RESULTS.md#deepseek-v4-1-flash-llama-cpp-older).
 
@@ -231,8 +233,10 @@ Table: [models tried before](RESULTS.md#older-models).
 
 <a id="doubts"></a>
 
-### What may have skewed a figure · 2026-12-28
+### What may have skewed a figure · 2026-12-29
 
+- **Qwen's filled-text sessions, night of 2026-12-29**: reading far slower than two nights before with the same command,
+  573 tokens per second against about 2,000 in the 128K window, 148 against 950 to 1,900 in the 256K one. Not explained.
 - **Qwen's reading speed at 60K, afternoon of 2026-12-27**: about half of what it was at night. Probably a memory limit
   in my own launcher, not proved.
 - **tb3 with Qwen, runs 2 and 5**: slowed server. I keep them and mark them.

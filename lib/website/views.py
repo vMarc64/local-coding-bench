@@ -431,10 +431,11 @@ class Views:
             number = low if low == high else f"{low} to {high}"
             said.append(f"{number} {'' if said else 'run ' if counts == [1] else 'runs '}with {who}")
         said = ", ".join(said)
+        caveats = report.limits([c for _, entries in self.f.agents for e in entries for c in e["sessions"]], "agents")
         return (
             '<section class="sec" id="agents"><div class="head"><div><h2>pi and Claude Code</h2><p>Same model, '
             f'server and settings. {said[0].upper()}{said[1:]}: a first look, not a ranking.</p></div></div>'
-            f'<div>{out}</div><p class="note">'
+            f'<div>{out}</div>' + "".join(f'<p class="note">{esc(x)}</p>' for x in caveats) + '<p class="note">'
             f'<a href="{BLOB}RESULTS.md#agents">The same figures as text, with the tests passed</a></p></section>')
 
     def compare(self):

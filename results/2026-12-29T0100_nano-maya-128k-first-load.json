@@ -1,0 +1,182 @@
+{
+ "label": "nano-maya-128k-first-load",
+ "file": "2026-12-29T0100_nano-maya-128k-first-load.json",
+ "started": "2026-12-29T01:00:59",
+ "speed": [
+  {
+   "size": "2K",
+   "run": 1,
+   "started": "2026-12-29T01:00:59",
+   "prompt_tokens": 1845,
+   "completion_tokens": 1024,
+   "seconds": 32.47,
+   "read_tps": 761.5,
+   "write_tps": 34.1,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 46.72,
+    "vram_gib": 17.82,
+    "gpu_shared_gib": 1.27,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  },
+  {
+   "size": "2K",
+   "run": 2,
+   "started": "2026-12-29T01:01:32",
+   "prompt_tokens": 1845,
+   "completion_tokens": 1024,
+   "seconds": 31.73,
+   "read_tps": 867.1,
+   "write_tps": 34.6,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 46.59,
+    "vram_gib": 17.82,
+    "gpu_shared_gib": 1.27,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  },
+  {
+   "size": "2K",
+   "run": 3,
+   "started": "2026-12-29T01:02:03",
+   "prompt_tokens": 1845,
+   "completion_tokens": 1024,
+   "seconds": 27.89,
+   "read_tps": 815.6,
+   "write_tps": 40.1,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 46.44,
+    "vram_gib": 17.82,
+    "gpu_shared_gib": 1.27,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  },
+  {
+   "size": "20K",
+   "run": 1,
+   "started": "2026-12-29T01:02:31",
+   "prompt_tokens": 20478,
+   "completion_tokens": 1024,
+   "seconds": 48.52,
+   "read_tps": 964.5,
+   "write_tps": 37.6,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 46.13,
+    "vram_gib": 17.8,
+    "gpu_shared_gib": 1.27,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  },
+  {
+   "size": "20K",
+   "run": 2,
+   "started": "2026-12-29T01:03:20",
+   "prompt_tokens": 20478,
+   "completion_tokens": 1024,
+   "seconds": 44.81,
+   "read_tps": 1006.2,
+   "write_tps": 42.1,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 46.11,
+    "vram_gib": 17.8,
+    "gpu_shared_gib": 1.26,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  },
+  {
+   "size": "20K",
+   "run": 3,
+   "started": "2026-12-29T01:04:05",
+   "prompt_tokens": 20478,
+   "completion_tokens": 1024,
+   "seconds": 46.28,
+   "read_tps": 1002.0,
+   "write_tps": 41.9,
+   "timing": "server",
+   "memory": {
+    "ram_used_gib": 45.99,
+    "vram_gib": 17.8,
+    "gpu_shared_gib": 1.26,
+    "server_vram_gib": 16.66,
+    "server_gpu_shared_gib": 0.48
+   }
+  }
+ ],
+ "tasks": [],
+ "hardware": {
+  "os": "Windows 11 (10.0.26300)",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+  "gpu_driver": "AMD Software 26.12.1",
+  "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+  "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+  "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+ },
+ "engine": {
+  "title": "Maya",
+  "name": "Maya (HIP)",
+  "version": "1.2.34",
+  "source": "https://github.com/mw00/project-maya/tree/v1.2.34",
+  "command": "maya-nemochonk --serve --backend hip --model NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf --max-context 131072 --kv auto --reserve-gb 3.0 --drafting auto --ram-gb 30"
+ },
+ "model": {
+  "title": "NemoChonk Nano 95B",
+  "name": "nemochonk-nano-95b-maya-m",
+  "source": "https://huggingface.co/peasantsmith/NemoChonk-Nano-95B-A7B-Preview-Maya-GGUF/tree/main/Maya-M",
+  "quantization": "Maya-M IQ3_S",
+  "files": [
+   {
+    "file": "NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00001-of-00002.gguf",
+    "size": 44439694368,
+    "sha256": "c2afe4bb13be7054a80157b44d08cba43b4bdc80a8510599bda156ade72867cf"
+   },
+   {
+    "file": "NemoChonk-Nano-95B-A7B-Preview-Maya-M-IQ3_S-00002-of-00002.gguf",
+    "size": 1486456320,
+    "sha256": "ed452dcadc52b7f4b52e8201aea7e4862c13f3bc04f2c29de4bfe8814045ae9f"
+   }
+  ]
+ },
+ "settings": {
+  "context": 131072,
+  "max_output_tokens": 32768,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "min_p": 0.005,
+  "top_k": 0,
+  "effort": "low",
+  "reasoning_budget": 14000,
+  "kv_cache": "auto (Maya KV streaming)",
+  "placement": "--reserve-gb 3.0 --ram-gb 30",
+  "draft": "built-in MTP (--drafting auto)"
+ },
+ "harness": {
+  "name": "pi",
+  "version": "1.8.0",
+  "settings": {
+   "thinking": "high",
+   "thinking_format": "default",
+   "compaction": "on, 4096 tokens reserved",
+   "extensions": "the bench guard only"
+  }
+ },
+ "bench": {
+  "commit": "fc38c735298c"
+ },
+ "updated": "2026-12-29T01:04:51",
+ "finished": true,
+ "note": "Setting A, first load of the night. Maya 1.2.34 built on this PC from its release commit 53cb580f.",
+ "limits": {
+  "speed": "Limit: settings B (6 CPU threads), C (no draft) and D (2 GiB card reserve) were loaded once each, 3 runs at 2K and 20K. Against A replayed the same night, B writes 12.5% faster; C (-5.7%) and D (+4.4%) are within what the runs vary. The coding tasks were still played with A. A itself wrote 34.6 tok/s at 2K after one load and 44.6 after the next: the gap between two loads is large."
+ }
+}

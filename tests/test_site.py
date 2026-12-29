@@ -253,14 +253,17 @@ class Site(unittest.TestCase):
             for model, engine in {(e["model"], e["engine"]) for e in entries}:
                 who = [e["agent"] for e in entries if (e["model"], e["engine"]) == (model, engine)]
                 self.assertEqual(who, ["pi", "Claude Code"], model)
-        self.assertEqual([task for task, _ in figures.agents], ["mini-bug", "pc-swe-openjarvis-465"])
+        self.assertEqual([task for task, _ in figures.agents],
+                         ["mini-bug", "pc-swe-openjarvis-465", "tb3-bun-sourcemap-leak"])
         self.assertIn("with pi", part)
         self.assertIn("with Claude Code", part)
-        said = "One run with Claude Code, three with pi: a first look, not a ranking."
+        said = "One run with Claude Code, three to seven with pi: a first look, not a ranking."
         self.assertEqual(compare.count(said), 1)
         self.assertLess(part.index(said), part.index("<details"), "under the title, before the figures")
-        for _, entries in figures.agents:
-            self.assertEqual([len(e["runs"]) for e in entries], [3, 1] * (len(entries) // 2))
+        for task, entries in figures.agents:
+            # Muse then Qwen, pi then Claude Code: on tb3, pi has 5 runs with Muse and 7 with Qwen.
+            runs = [5, 1, 7, 1] if task.startswith("tb3") else [3, 1] * (len(entries) // 2)
+            self.assertEqual([len(e["runs"]) for e in entries], runs, task)
 
     @unittest.skipUnless(shutil.which("node"), "node runs the script of the pages")
     def test_a_cell_of_the_grid_never_sums_two_agents(self):

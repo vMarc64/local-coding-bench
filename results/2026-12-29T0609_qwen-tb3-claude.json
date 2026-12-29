@@ -1,0 +1,121 @@
+{
+ "label": "qwen-tb3-claude",
+ "file": "2026-12-29T0609_qwen-tb3-claude.json",
+ "started": "2026-12-29T06:09:01",
+ "speed": [],
+ "tasks": [
+  {
+   "task": "tb3-bun-sourcemap-leak",
+   "run": 1,
+   "started": "2026-12-29T06:09:58",
+   "seconds": 710.8,
+   "exit": 0,
+   "model_seconds": 656.0,
+   "tool_seconds": 54.3,
+   "first_token_s": 2.66,
+   "stream_write_tps": 113.3,
+   "tokens_in": 45623,
+   "tokens_cached": 1530153,
+   "tokens_out": 64624,
+   "thinking_chars": 203574,
+   "turns": 37,
+   "tool_calls": 48,
+   "truncated": 0,
+   "max_context": 84363,
+   "first_input_tokens": 4753,
+   "broken_tool_calls": 0,
+   "refused_calls": 4,
+   "unfinished_tool": false,
+   "compactions": 0,
+   "had_error": false,
+   "error": "",
+   "passed": 31,
+   "total": 36,
+   "success": false,
+   "read_tps": 541.3,
+   "write_tps": 113.4,
+   "read_seconds": 84.3,
+   "write_seconds": 570.1,
+   "memory": {
+    "ram_used_gib": 34.68,
+    "vram_gib": 19.53,
+    "gpu_shared_gib": 1.19,
+    "server_vram_gib": 18.38,
+    "server_gpu_shared_gib": 0.43,
+    "server_ram_gib": 20.0
+   }
+  }
+ ],
+ "hardware": {
+  "os": "Windows 11 (10.0.26300)",
+  "cpu": "13th Gen Intel(R) Core(TM) i5-13600KF",
+  "gpu": "AMD Radeon RX 7900 XT, 20 GB",
+  "gpu_driver": "AMD Software 26.12.1",
+  "motherboard": "ASUS ROG STRIX B660-A GAMING WIFI D4",
+  "ram": "64 GB DDR4-3200 (4 x 16 GB, Corsair CMK32GX4M2E3200C16)",
+  "disks": "NVMe SSD Crucial P3 1 TB (models), Samsung 970 EVO 500 GB"
+ },
+ "engine": {
+  "name": "llama.cpp (Vulkan)",
+  "version": "b13501-76559a2ae",
+  "command": "llama-server -m Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf -ngl 999 -fa on --jinja -np 1 --fit off --host 127.0.0.1 --port 8090 --cache-ram 0 -c 131072 -ctk q8_0 -ctv q8_0 --temp 1.0 --top-p 0.95 --min-p 0 --reasoning-effort high --reasoning-format deepseek --seed 291219 --alias qwen4-35b-iq3xxs -ot per_layer_token_embd=CPU --top-k 20 --reasoning-budget 4096 --load-mode mmap --lazy-mode on --spec-type draft-mtp --spec-draft-n-max 2",
+  "title": "llama.cpp",
+  "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13501"
+ },
+ "model": {
+  "name": "qwen4-35b-iq3xxs",
+  "files": [
+   {
+    "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+    "size": 17214963808,
+    "sha256": "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30"
+   },
+   {
+    "file": "Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf",
+    "size": 11520258240,
+    "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+   }
+  ],
+  "quantization": "UD-IQ3_XXS",
+  "title": "Qwen4 35B-A3B",
+  "source": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/main/UD-IQ3_XXS"
+ },
+ "settings": {
+  "context": 131072,
+  "max_output_tokens": 32768,
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0,
+  "seed": 291219,
+  "kv_cache": "K q8_0, V q8_0",
+  "placement": "-ngl 999, -ot per_layer_token_embd=CPU",
+  "draft": "--spec-type draft-mtp --spec-draft-n-max 2",
+  "effort": "high",
+  "reasoning_budget": "4096"
+ },
+ "harness": {
+  "name": "claude-code",
+  "version": "2.1.352",
+  "settings": {
+   "compaction": "automatic, from about 23,000 tokens below the window",
+   "extensions": "the bench guard only",
+   "context_files": "none",
+   "command_time_limit": "that of the task",
+   "output_limit": 32768,
+   "temperature": "not sent",
+   "thinking": "adaptive",
+   "effort": "high",
+   "tools": "Bash, Edit, Glob, Read, Write",
+   "network": "nothing tried to leave in the dry run (refusing proxy and TCP table)"
+  }
+ },
+ "bench": {
+  "commit": "0ddb5642ca05"
+ },
+ "updated": "2026-12-29T06:22:02",
+ "finished": true,
+ "limits": {
+  "agents": "Limit on tb3: one run with Claude Code for each model, played on 29 December, against pi runs of 27 December made with older commits of the script. Muse runs on llama.cpp here, not on Citri, my usual engine for it."
+ }
+}

@@ -563,6 +563,11 @@ def regroup(campaigns):
     return list(groups.values())
 
 
+def limits(campaigns, part):
+    """What a session says must be read beside the figures of one block, once each."""
+    return list(dict.fromkeys(c["limits"][part] for c in campaigns if part in c.get("limits", {})))
+
+
 def section(s, columns):
     """The blocks which hold figures, figures first; the others are named in one last line."""
     blocks = [
@@ -575,7 +580,8 @@ def section(s, columns):
         ("settings", "Settings", settings_table(s)),
         ("older", "Older tests, other settings", older_tables([s]))]
     out = [heading(2, f"{model(s.first)} on {engine(s.first)}", s.id), source_line(s)]
-    out += [f"{heading(3, name, f'{s.id}-{part}')}\n\n{body}" for part, name, body in blocks if body]
+    out += ["\n\n".join([heading(3, name, f"{s.id}-{part}"), body, *limits(s.now, part)])
+            for part, name, body in blocks if body]
     notes = list(dict.fromkeys(x["unsupported"] for c in s.now for x in c["conversations"] if x.get("unsupported")))
     missing = [name.lower() for part, name, body in blocks[:6] if not body and not (part == "together" and notes)]
     last = ["Not measured: " + ", ".join(missing) + "."] if s.now and missing else []
@@ -618,7 +624,8 @@ def agent_tables(mine, others, columns):
                         guide("Tokens written", "token"), guide("First message (tokens)", "first-message"),
                         guide("Writing (tok/s)", "writing")], rows),
                 f"What {agent} was set to, or set by itself:",
-                table(["Version", "Settings"], [list(x) for x in imposed])]
+                table(["Version", "Settings"], [list(x) for x in imposed]),
+                *limits([c for group in configs.values() for c in group], "agents")]
     if not out:
         return []
     return [heading(2, "Same model, other agent", "agents"),

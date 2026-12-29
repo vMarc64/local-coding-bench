@@ -2,7 +2,7 @@
   {"rank": 1, "model": "Muse Glimmer 1.5 30B", "engine": "Citri", "use": "Coding and testing: my main choice"},
   {"rank": 2, "model": "Qwen4 35B-A3B", "engine": "llama.cpp", "use": "Precise jobs where speed counts"},
   {"rank": 3, "model": "Muse Glimmer 1.5 30B", "engine": "llama.cpp", "use": "Fallback when Citri does not work"},
-  {"rank": 4, "model": "NemoChonk Nano 95B", "engine": "Maya", "use": "To be tested again"},
+  {"rank": 4, "model": "NemoChonk Nano 95B", "engine": "Maya", "use": "Tested again, not placed anew yet"},
   {"rank": 4, "model": "NemoChonk Nano 95B", "engine": "llama.cpp", "use": "To be tested again"},
   {"rank": 5, "model": "DeepSeek V4.1 Flash", "engine": "Maya", "use": "Too slow on this PC, not planned for now"},
   {"rank": 5, "model": "DeepSeek V4.1 Flash", "engine": "llama.cpp", "use": "Too slow on this PC, not planned for now"},

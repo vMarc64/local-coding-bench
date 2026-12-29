@@ -1,6 +1,6 @@
 [
   {"model": "Qwen4 35B-A3B", "engine": "llama.cpp", "setting": "128K, MTP, depth 2, read on demand", "size": "120K",
-   "reason": "measurement pending"},
+   "reason": "does not fit: my filled text is 136,409 tokens"},
   {"model": "Qwen4 35B-A3B", "engine": "Citron", "reason": "set aside before the speed test"},
   {"engine": "Citri", "only": "Muse Glimmer 1.5 30B", "asked": ["Qwen4 35B-A3B"], "reason": "Muse only"}
 ]
