@@ -104,7 +104,8 @@
  "tasks": [],
  "note": "Text of my own filling the window before the request (one load, 3 runs).",
  "limits": {
-  "speed": "Limit: the filled-text sessions of the night of 29 December (60K to 180K, one load per line) read far slower than the sessions of 27 and 28 December with the same server command: 662, 573 and 573 tok/s at 60K in the 128K window against about 2,000 before, and about 148 in the 256K window against 950 to 1,900. Not explained. In the 128K window the server held about 1 GiB more on the card (18.4 against 17.5 GiB); in the 256K window the card was as full as in the faster session, so this does not explain it. My logs do not say where each buffer was. In the 256K window writing is slower too: 37 tok/s at 60K against 76 to 93 before."
+  "speed": "Limit: the filled-text sessions of the night of 29 December (60K to 180K, one load per line) read far slower than the sessions of 27 and 28 December with the same server command: 662, 573 and 573 tok/s at 60K in the 128K window against about 2,000 before, and about 148 in the 256K window against 950 to 1,900. Not explained. In the 128K window the server held about 1 GiB more on the card (18.4 against 17.5 GiB); in the 256K window the card was as full as in the faster session, so this does not explain it. My logs do not say where each buffer was. In the 256K window writing is slower too: 37 tok/s at 60K against 76 to 93 before.",
+  "compare": "Reading, Qwen4 at 60K: the long line goes down to the sessions of the night of 29 December, which read far slower; not explained."
  },
  "label": "filled-qwen4-mtp2-128k"
 }

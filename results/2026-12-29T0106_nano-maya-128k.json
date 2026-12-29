@@ -266,7 +266,7 @@
   "reasoning_budget": 14000,
   "kv_cache": "auto (Maya KV streaming)",
   "placement": "--reserve-gb 3.0 --ram-gb 30",
-  "draft": "built-in MTP (--drafting auto)"
+  "draft": "built-in MTP"
  },
  "harness": {
   "name": "pi",

@@ -580,7 +580,7 @@ def section(s, columns):
         ("settings", "Settings", settings_table(s)),
         ("older", "Older tests, other settings", older_tables([s]))]
     out = [heading(2, f"{model(s.first)} on {engine(s.first)}", s.id), source_line(s)]
-    out += ["\n\n".join([heading(3, name, f"{s.id}-{part}"), body, *limits(s.now, part)])
+    out += ["\n\n".join([heading(3, name, f"{s.id}-{part}"), *limits(s.now, part), body])
             for part, name, body in blocks if body]
     notes = list(dict.fromkeys(x["unsupported"] for c in s.now for x in c["conversations"] if x.get("unsupported")))
     missing = [name.lower() for part, name, body in blocks[:6] if not body and not (part == "together" and notes)]

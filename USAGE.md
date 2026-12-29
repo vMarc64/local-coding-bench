@@ -126,7 +126,7 @@ Optional, for the whole file: `older` (what differs: the file then goes to the "
 the other figures), `from_notes` (the raw file is lost), `time_unknown` (only the day is shown), `machine` (not my usual
 PC), `result` (shown in the summary when there is no speed), `planned` (a line in the summary, no figures), `kept` (true: the setting I keep, shown in bold; a
 later file with the same setting and `false` ends it), `limits` (a sentence to read beside the figures, by block:
-`speed`, `tasks`, `turns` or `agents`).
+`speed`, `tasks`, `turns` or `agents`; `compare` is shown under the speed curves of the page Compare).
 
 The summary is my ranking. It comes from `ranking.json`: one entry per model and engine, with `use` and, when it is
 ranked, `rank`. A model which is not in it appears below the ranking as "Not ranked yet"; one with only older tests goes

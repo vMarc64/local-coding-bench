@@ -113,6 +113,8 @@ Model file: [UD-IQ3_XXS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/
 
 ### Speed
 
+Limit: the filled-text sessions of the night of 29 December (60K to 180K, one load per line) read far slower than the sessions of 27 and 28 December with the same server command: 662, 573 and 573 tok/s at 60K in the 128K window against about 2,000 before, and about 148 in the 256K window against 950 to 1,900. Not explained. In the 128K window the server held about 1 GiB more on the card (18.4 against 17.5 GiB); in the 256K window the card was as full as in the faster session, so this does not explain it. My logs do not say where each buffer was. In the 256K window writing is slower too: 37 tok/s at 60K against 76 to 93 before.
+
 **Window 128K, MTP, depth 2, read on demand** (the setting I keep)
 
 | [Tokens already in the conversation](HOW_TO_READ.md#filled) | Measured | [Runs](HOW_TO_READ.md#median) | [Reading (tok/s)](HOW_TO_READ.md#reading) | [Writing (tok/s)](HOW_TO_READ.md#writing) | [Wait before the first word](HOW_TO_READ.md#wait) | [Shared memory](HOW_TO_READ.md#spill) |
@@ -184,8 +186,6 @@ Model file: [UD-IQ3_XXS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/
 | no draft | 60K | 2026-12-27 17:02 | 1 | 2,166 | 89.8 | 30 s | 2.15 GiB (spilled) |
 | no draft | 60K | 2026-12-28 02:14 | 3 | 2,222 (2,171-2,223) | 87.5 (86.9-87.6) | 30 s | 2.15 GiB (spilled) |
 
-Limit: the filled-text sessions of the night of 29 December (60K to 180K, one load per line) read far slower than the sessions of 27 and 28 December with the same server command: 662, 573 and 573 tok/s at 60K in the 128K window against about 2,000 before, and about 148 in the 256K window against 950 to 1,900. Not explained. In the 128K window the server held about 1 GiB more on the card (18.4 against 17.5 GiB); in the 256K window the card was as full as in the faster session, so this does not explain it. My logs do not say where each buffer was. In the 256K window writing is slower too: 37 tok/s at 60K against 76 to 93 before.
-
 <a id="qwen4-35b-a3b-llama-cpp-tasks"></a>
 
 ### Coding tasks
@@ -211,12 +211,12 @@ Limit: the filled-text sessions of the night of 29 December (60K to 180K, one lo
 
 ### Several conversations in turn
 
+Limit: 3 passes merged, 2 conversations of 60K, 3 requests each. The first wait is long because reading was slow that night, which I have not explained (see Speed).
+
 | Tokens in each conversation | Conversations | Setting | [Wait, first time](HOW_TO_READ.md#wait) | [Wait, coming back](HOW_TO_READ.md#turns) | PC memory of the server | Mixed-up answers |
 |---|---|---|---|---|---|---|
 | 60K | 2 | **128K, MTP, depth 2, read on demand, not stored** | 1 min 38 to 1 min 55 | 1 min 55 to 1 min 56; read again in full 2 times out of 2 | 18.1 GiB | 0 |
 | 60K | 2 | **128K, MTP, depth 2, read on demand, stored in PC memory** | 1 min 38 to 1 min 55 | 0.9 s to 1.0 s | 21.3 GiB | 0 |
-
-Limit: 3 passes merged, 2 conversations of 60K, 3 requests each. The first wait is long because reading was slow that night, which I have not explained (see Speed).
 
 <a id="qwen4-35b-a3b-llama-cpp-together"></a>
 
@@ -533,7 +533,9 @@ Model file: [Maya-M IQ3_S](https://huggingface.co/peasantsmith/NemoChonk-Nano-95
 
 ### Speed
 
-**Window 128K, built-in MTP (--drafting auto)**
+Limit: settings B (6 CPU threads), C (no draft) and D (2 GiB card reserve) were loaded once each, 3 runs at 2K and 20K. Against A replayed the same night, B writes 12.5% faster; C (-5.7%) and D (+4.4%) are within what the runs vary. The coding tasks were still played with A. A itself wrote 34.6 tok/s at 2K after one load and 44.6 after the next: the gap between two loads is large.
+
+**Window 128K, built-in MTP**
 
 | [Tokens already in the conversation](HOW_TO_READ.md#filled) | Measured | [Runs](HOW_TO_READ.md#median) | [Reading (tok/s)](HOW_TO_READ.md#reading) | [Writing (tok/s)](HOW_TO_READ.md#writing) | [Wait before the first word](HOW_TO_READ.md#wait) | [Shared memory](HOW_TO_READ.md#spill) |
 |---|---|---|---|---|---|---|
@@ -551,26 +553,24 @@ Model file: [Maya-M IQ3_S](https://huggingface.co/peasantsmith/NemoChonk-Nano-95
 
 | [Draft](HOW_TO_READ.md#draft) | [Tokens already in the conversation](HOW_TO_READ.md#filled) | Measured | [Runs](HOW_TO_READ.md#median) | [Reading (tok/s)](HOW_TO_READ.md#reading) | [Writing (tok/s)](HOW_TO_READ.md#writing) | [Wait before the first word](HOW_TO_READ.md#wait) | [Shared memory](HOW_TO_READ.md#spill) |
 |---|---|---|---|---|---|---|---|
-| built-in MTP (--drafting auto), 2 GiB card reserve | 2K | 2026-12-29 02:10 | 3 | 1,006 (987-1,015) | 44.4 (44.0-48.0) | 1.8 s | 0.48 GiB |
-| built-in MTP (--drafting auto), 2 GiB card reserve | 20K | 2026-12-29 02:10 | 3 | 1,124 (1,123-1,148) | 43.6 (43.2-44.0) | 18 s | 0.48 GiB |
-| built-in MTP (--drafting auto), 6 CPU threads | 2K | 2026-12-29 02:01 | 3 | 899 (875-901) | 47.8 (47.1-48.3) | 2.1 s | 0.48 GiB |
-| built-in MTP (--drafting auto), 6 CPU threads | 20K | 2026-12-29 02:01 | 3 | 1,022 (1,021-1,028) | 47.0 (46.2-47.0) | 20 s | 0.48 GiB |
-| no draft (--drafting off) | 2K | 2026-12-29 02:06 | 3 | 1,071 (1,018-1,076) | 37.6 (37.4-38.3) | 1.7 s | 0.48 GiB |
-| no draft (--drafting off) | 20K | 2026-12-29 02:06 | 3 | 1,217 (1,193-1,232) | 41.9 (41.4-43.1) | 17 s | 0.48 GiB |
-
-Limit: settings B (6 CPU threads), C (no draft) and D (2 GiB card reserve) were loaded once each, 3 runs at 2K and 20K. Against A replayed the same night, B writes 12.5% faster; C (-5.7%) and D (+4.4%) are within what the runs vary. The coding tasks were still played with A. A itself wrote 34.6 tok/s at 2K after one load and 44.6 after the next: the gap between two loads is large.
+| built-in MTP, 2 GiB reserve | 2K | 2026-12-29 02:10 | 3 | 1,006 (987-1,015) | 44.4 (44.0-48.0) | 1.8 s | 0.48 GiB |
+| built-in MTP, 2 GiB reserve | 20K | 2026-12-29 02:10 | 3 | 1,124 (1,123-1,148) | 43.6 (43.2-44.0) | 18 s | 0.48 GiB |
+| built-in MTP, 6 CPU threads | 2K | 2026-12-29 02:01 | 3 | 899 (875-901) | 47.8 (47.1-48.3) | 2.1 s | 0.48 GiB |
+| built-in MTP, 6 CPU threads | 20K | 2026-12-29 02:01 | 3 | 1,022 (1,021-1,028) | 47.0 (46.2-47.0) | 20 s | 0.48 GiB |
+| no draft | 2K | 2026-12-29 02:06 | 3 | 1,071 (1,018-1,076) | 37.6 (37.4-38.3) | 1.7 s | 0.48 GiB |
+| no draft | 20K | 2026-12-29 02:06 | 3 | 1,217 (1,193-1,232) | 41.9 (41.4-43.1) | 17 s | 0.48 GiB |
 
 <a id="nemochonk-nano-95b-maya-tasks"></a>
 
 ### Coding tasks
 
+Limit: played with setting A, although B writes 12.5% faster in the speed test. 3 runs of each task. Played with an older commit of the script than some other runs on this page: each session records its commit.
+
 | Task | Setting | [Solved](HOW_TO_READ.md#solved) | [Tests passed, run by run](HOW_TO_READ.md#solved) | [Time](HOW_TO_READ.md#median) | [Tokens written](HOW_TO_READ.md#token) | [Writing (tok/s)](HOW_TO_READ.md#writing) | Longest conversation |
 |---|---|---|---|---|---|---|---|
-| [mini-bug](https://github.com/vMarc64/local-coding-bench/tree/main/tasks/mini-bug) | 128K, built-in MTP (--drafting auto) | **3/3** | 6, 6, 6 / 6 | 42 s (41 s to 43 s) | 1,516 (1,500-1,595) | not measured | 4K |
-| [openjarvis](https://github.com/open-jarvis/OpenJarvis/pull/465) | 128K, built-in MTP (--drafting auto) | **2/3** | 17, 18, 18 / 18 | 3 min 26 (1 min 51 to 3 min 58) | 6,306 (3,105-6,952) | not measured | 39K |
-| [tb3](https://github.com/harbor-framework/terminal-bench/tree/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak) | 128K, built-in MTP (--drafting auto) | **0/3** | 34, 34, 34 / 36 | 9 min 13 (5 min 11 to 9 min 46) | 20,158 (11,542-21,856) | not measured | 34K |
-
-Limit: played with setting A, although B writes 12.5% faster in the speed test. 3 runs of each task. Played with an older commit of the script than some other runs on this page: each session records its commit.
+| [mini-bug](https://github.com/vMarc64/local-coding-bench/tree/main/tasks/mini-bug) | 128K, built-in MTP | **3/3** | 6, 6, 6 / 6 | 42 s (41 s to 43 s) | 1,516 (1,500-1,595) | not measured | 4K |
+| [openjarvis](https://github.com/open-jarvis/OpenJarvis/pull/465) | 128K, built-in MTP | **2/3** | 17, 18, 18 / 18 | 3 min 26 (1 min 51 to 3 min 58) | 6,306 (3,105-6,952) | not measured | 39K |
+| [tb3](https://github.com/harbor-framework/terminal-bench/tree/9db2eac3a7f03ade643297cde7f5e21cb5a2d659/tasks/bun-sourcemap-leak) | 128K, built-in MTP | **0/3** | 34, 34, 34 / 36 | 9 min 13 (5 min 11 to 9 min 46) | 20,158 (11,542-21,856) | not measured | 34K |
 
 <a id="nemochonk-nano-95b-maya-memory"></a>
 
@@ -579,13 +579,13 @@ Limit: played with setting A, although B writes 12.5% faster in the speed test. 
 | Setting | Measured | [On the card](HOW_TO_READ.md#spill) | [Shared memory](HOW_TO_READ.md#spill) | PC memory of the server | Remark |
 |---|---|---|---|---|---|
 | 128K, built-in MTP | 2026-12-27 | 16.0 GiB | 1.80 GiB (spilled) | 40.4 GiB | stopped by my memory guard before any measurement: 7.9 GiB of PC memory left, 8 GB allowed to the model, PC in use. The 40.4 GiB also count the pages of the model file read from the SSD and kept in memory by Windows; private memory: 10.4 GiB |
-| 128K, built-in MTP (--drafting auto) | 2026-12-29 01:00 | 16.7 GiB | 0.48 GiB | not measured |  |
-| 128K, built-in MTP (--drafting auto) | 2026-12-29 01:06 | 16.7 GiB | 0.48 GiB | not measured |  |
-| 128K, built-in MTP (--drafting auto) | 2026-12-29 01:21 | 16.7 GiB | 0.48 GiB | not measured |  |
-| 128K, built-in MTP (--drafting auto) | 2026-12-29 02:15 | 16.7 GiB | 0.48 GiB | not measured |  |
-| 128K, built-in MTP (--drafting auto), 2 GiB card reserve | 2026-12-29 02:10 | 17.7 GiB | 0.48 GiB | not measured |  |
-| 128K, built-in MTP (--drafting auto), 6 CPU threads | 2026-12-29 02:01 | 16.7 GiB | 0.48 GiB | not measured |  |
-| 128K, no draft (--drafting off) | 2026-12-29 02:06 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP | 2026-12-29 01:00 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP | 2026-12-29 01:06 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP | 2026-12-29 01:21 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP | 2026-12-29 02:15 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP, 2 GiB reserve | 2026-12-29 02:10 | 17.7 GiB | 0.48 GiB | not measured |  |
+| 128K, built-in MTP, 6 CPU threads | 2026-12-29 02:01 | 16.7 GiB | 0.48 GiB | not measured |  |
+| 128K, no draft | 2026-12-29 02:06 | 16.7 GiB | 0.48 GiB | not measured |  |
 
 <a id="nemochonk-nano-95b-maya-settings"></a>
 
@@ -593,11 +593,11 @@ Limit: played with setting A, although B writes 12.5% faster in the speed test. 
 
 | [File](HOW_TO_READ.md#file) | [Draft](HOW_TO_READ.md#draft) | [Conversation cache](HOW_TO_READ.md#cache) | [Thinking effort](HOW_TO_READ.md#effort) | [Thinking limit (tokens)](HOW_TO_READ.md#effort) | Window (leads to the command) |
 |---|---|---|---|---|---|
-| Maya-M IQ3_S | built-in MTP (--drafting auto) | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0100-nano-maya-128k-first-load) |
-| Maya-M IQ3_S | built-in MTP (--drafting auto), 2 GiB card reserve | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0210-nano-maya-128k-reserve-2) |
-| Maya-M IQ3_S | built-in MTP (--drafting auto), 6 CPU threads | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0201-nano-maya-128k-6-threads) |
+| Maya-M IQ3_S | built-in MTP | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0100-nano-maya-128k-first-load) |
 | Maya-M IQ3_S | built-in MTP | auto | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-27t1200-load-nano-maya-m) |
-| Maya-M IQ3_S | no draft (--drafting off) | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0206-nano-maya-128k-no-draft) |
+| Maya-M IQ3_S | built-in MTP, 2 GiB reserve | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0210-nano-maya-128k-reserve-2) |
+| Maya-M IQ3_S | built-in MTP, 6 CPU threads | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0201-nano-maya-128k-6-threads) |
+| Maya-M IQ3_S | no draft | auto (Maya KV streaming) | low | 14,000 | [128K](CAMPAIGNS.md#2026-12-29t0206-nano-maya-128k-no-draft) |
 
 Not measured: accuracy checks, several conversations in turn, two conversations at once.
 

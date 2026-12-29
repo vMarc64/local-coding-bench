@@ -275,6 +275,8 @@ class Views:
             f'<div class="cv"><div class="legend">{legend}</div><div class="three">{cards}</div>'
             f'{script(curves, "curves")}{without_script(BLOB + "RESULTS.md", "RESULTS.md")}</div><div class="three br">{self._speed_bars()}</div>'
             + (f'<p class="note cv">No point: {holes}.</p>' if holes else "")
+                + "".join(f'<p class="note cv">{esc(x)}</p>'
+                          for x in report.limits([c for s in f.main for c in s.now], "compare"))
             + (f'<p class="note">No speed at these sizes: {rest}.</p>' if rest else "") + "</section>")
 
     def _task_bar(self, s, runs, top):
